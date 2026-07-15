@@ -2,6 +2,7 @@
 
 namespace App\Traits;
 
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\JsonResponse;
 
 trait ApiResponse
@@ -11,6 +12,22 @@ trait ApiResponse
         string $message = 'Success',
         int $status = 200
     ): JsonResponse {
+        if ($data instanceof LengthAwarePaginator) {
+            return response()->json([
+                'success' => true,
+                'message' => $message,
+                'data'    => $data->items(),
+                'meta'    => [
+                    'current_page' => $data->currentPage(),
+                    'per_page'     => $data->perPage(),
+                    'total'        => $data->total(),
+                    'last_page'    => $data->lastPage(),
+                    'from'         => $data->firstItem(),
+                    'to'           => $data->lastItem(),
+                ],
+            ], $status);
+        }
+
         return response()->json([
             'success' => true,
             'message' => $message,
