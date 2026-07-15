@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\Auth\AuthController;
 use App\Http\Controllers\Api\CategoriesController;
+use App\Http\Controllers\Api\TagsController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/ping', function () {
@@ -25,4 +26,12 @@ Route::middleware('auth:sanctum')->prefix('category')->group(function () {
     Route::post('',[CategoriesController::class,'store']);
     Route::put('{category}',[CategoriesController::class,'update']);
     Route::delete('{category}',[CategoriesController::class,'destroy']);
+});
+
+Route::middleware('auth:sanctum')->prefix('tag')->group(function () {
+    Route::get('',[TagsController::class,'index']);
+    Route::get('{tag}',[TagsController::class,'show']);
+    Route::post('',[TagsController::class,'store']);
+    Route::put('{tag}',[TagsController::class,'update']);
+    Route::delete('{tag}',[TagsController::class,'destroy']);
 });
