@@ -22,7 +22,7 @@ class CategoryPolicy
 
     public function create(User $user)
     {
-        return $user->isadmin();
+        return $user->isAdmin();
     }
 
     public function update(User $user, Category $category)
