@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\Auth\AuthController;
+use App\Http\Controllers\Api\CategoriesController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/ping', function () {
@@ -16,4 +17,12 @@ Route::prefix('auth')->group(function () {
         Route::post('/logout', [AuthController::class, 'logout']);
         Route::get('/me', [AuthController::class, 'me']);
     });
+});
+
+Route::middleware('auth:sanctum')->prefix('category')->group(function () {
+    Route::get('',[CategoriesController::class,'index']);
+    Route::get('{category}',[CategoriesController::class,'show']);
+    Route::post('',[CategoriesController::class,'store']);
+    Route::put('{category}',[CategoriesController::class,'update']);
+    Route::delete('{category}',[CategoriesController::class,'destroy']);
 });
