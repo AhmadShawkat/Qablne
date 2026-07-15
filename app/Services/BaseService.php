@@ -11,6 +11,9 @@ abstract class BaseService
     /**
      * Child services must set: protected string $model = Category::class;
      */
+    /**
+     * @var class-string<Model>
+     */
     protected string $model;
 
     public function __construct()
