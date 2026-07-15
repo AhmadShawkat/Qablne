@@ -1,0 +1,86 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\UserRole;
+use App\Enums\UserStatus;
+use Database\Factories\UserFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
+
+class User extends Authenticatable
+{
+    /** @use HasFactory<UserFactory> */
+    use HasFactory, Notifiable;
+
+    protected $fillable = [
+        'name',
+        'email',
+        'password',
+        'role',
+        'status',
+    ];
+
+    protected $hidden = [
+        'password',
+        'remember_token',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'email_verified_at' => 'datetime',
+            'password'          => 'hashed',
+            'role'              => UserRole::class,
+            'status'            => UserStatus::class,
+        ];
+    }
+
+    public function profile(): HasOne
+    {
+        return $this->hasOne(Profile::class);
+    }
+
+    public function provider(): HasOne
+    {
+        return $this->hasOne(Provider::class);
+    }
+
+    public function appointmentsAsStudent(): HasMany
+    {
+        return $this->hasMany(Appointment::class, 'student_id');
+    }
+
+    public function appointmentsAsCanceller(): HasMany
+    {
+        return $this->hasMany(Appointment::class, 'cancelled_by');
+    }
+
+    public function solvedQuestions(): HasMany
+    {
+        return $this->hasMany(UserSolvedQuestion::class);
+    }
+
+    public function createdQuestions(): HasMany
+    {
+        return $this->hasMany(Question::class, 'created_by');
+    }
+
+    public function isStudent(): bool
+    {
+        return $this->role === UserRole::Student;
+    }
+
+    public function isProvider(): bool
+    {
+        return $this->role === UserRole::Provider;
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this->role === UserRole::Admin;
+    }
+}
