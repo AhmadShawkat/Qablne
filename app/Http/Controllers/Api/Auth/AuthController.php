@@ -17,20 +17,26 @@ class AuthController extends Controller
 
     public function register(RegisterFormRequest $request)
     {
-        $user = $this->authService->register($request->validated());
+        $result = $this->authService->register($request->validated());
 
-        return $this->created($user->load('profile'), 'Registration successful');
+        return $this->created([
+            'user'  => $result['user'],
+            'token' => $result['token'],
+        ], 'Registration successful');
     }
 
     public function login(LoginFormRequest $request)
     {
-        $user = $this->authService->login($request->validated());
+        $result = $this->authService->login($request->validated());
 
-        if (!$user) {
+        if (!$result) {
             return $this->unauthorized('Invalid credentials');
         }
 
-        return $this->success($user->load('profile'), 'Login successful');
+        return $this->success([
+            'user'  => $result['user'],
+            'token' => $result['token'],
+        ], 'Login successful');
     }
 
     public function logout()

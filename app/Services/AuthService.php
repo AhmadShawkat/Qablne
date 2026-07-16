@@ -4,12 +4,12 @@ namespace App\Services;
 
 use App\Models\Profile;
 use App\Models\User;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 
 class AuthService
 {
-    public function register(array $data): User
+    public function register(array $data): array
     {
         DB::beginTransaction();
         try {
@@ -24,36 +24,39 @@ class AuthService
                 'user_id' => $user->id,
             ]);
 
-            Auth::login($user);
-            request()->session()->regenerate();
+            $token = $user->createToken('auth-token')->plainTextToken;
 
             DB::commit();
 
-            return $user;
+            return [
+                'user'  => $user->load('profile'),
+                'token' => $token,
+            ];
         } catch (\Exception $e) {
             DB::rollBack();
             throw $e;
         }
     }
 
-    public function login(array $data): ?User
+    public function login(array $data): ?array
     {
-        if (!Auth::attempt([
-            'email'    => $data['email'],
-            'password' => $data['password'],
-        ])) {
+        $user = User::where('email', $data['email'])->first();
+
+        if (!$user || !Hash::check($data['password'], $user->password)) {
             return null;
         }
 
-        request()->session()->regenerate();
+        $token = $user->createToken('auth-token')->plainTextToken;
 
-        return Auth::user();
+        return [
+            'user'  => $user->load('profile'),
+            'token' => $token,
+        ];
     }
 
     public function logout(): void
     {
-        Auth::guard('web')->logout();
-        request()->session()->invalidate();
-        request()->session()->regenerateToken();
+        // Revoke the current token
+        request()->user()->currentAccessToken()->delete();
     }
 }
