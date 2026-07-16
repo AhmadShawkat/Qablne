@@ -3,6 +3,7 @@
 use App\Models\Category;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Sanctum\Sanctum;
 
 uses(RefreshDatabase::class);
 
@@ -14,7 +15,8 @@ beforeEach(function () {
 it('can list categories', function () {
     Category::factory()->count(3)->create();
 
-    $response = $this->actingAs($this->student)->getJson('/api/category');
+    Sanctum::actingAs($this->student, ['*']);
+    $response = $this->getJson('/api/category');
 
     $response->assertStatus(200)
         ->assertJsonCount(3, 'data');
@@ -23,7 +25,8 @@ it('can list categories', function () {
 it('can show a single category', function () {
     $category = Category::factory()->create();
 
-    $response = $this->actingAs($this->student)->getJson("/api/category/{$category->id}");
+    Sanctum::actingAs($this->student, ['*']);
+    $response = $this->getJson("/api/category/{$category->id}");
 
     $response->assertStatus(200)
         ->assertJsonFragment(['name' => $category->name]);
@@ -32,7 +35,8 @@ it('can show a single category', function () {
 it('admin can create a category', function () {
     $payload = ['name' => 'New Category'];
 
-    $response = $this->actingAs($this->admin)->postJson('/api/category', $payload);
+    Sanctum::actingAs($this->admin, ['*']);
+    $response = $this->postJson('/api/category', $payload);
 
     $response->assertStatus(201)
         ->assertJsonFragment(['name' => 'New Category']);
@@ -43,7 +47,8 @@ it('admin can create a category', function () {
 it('student cannot create a category', function () {
     $payload = ['name' => 'Unauthorized Category'];
 
-    $response = $this->actingAs($this->student)->postJson('/api/category', $payload);
+    Sanctum::actingAs($this->student, ['*']);
+    $response = $this->postJson('/api/category', $payload);
 
     $response->assertStatus(403);
 });
@@ -52,7 +57,8 @@ it('admin can update a category', function () {
     $category = Category::factory()->create();
     $payload = ['name' => 'Updated Name'];
 
-    $response = $this->actingAs($this->admin)->putJson("/api/category/{$category->id}", $payload);
+    Sanctum::actingAs($this->admin, ['*']);
+    $response = $this->putJson("/api/category/{$category->id}", $payload);
 
     $response->assertStatus(200)
         ->assertJsonFragment(['name' => 'Updated Name']);
@@ -64,7 +70,8 @@ it('student cannot update a category', function () {
     $category = Category::factory()->create();
     $payload = ['name' => 'Unauthorized Update'];
 
-    $response = $this->actingAs($this->student)->putJson("/api/category/{$category->id}", $payload);
+    Sanctum::actingAs($this->student, ['*']);
+    $response = $this->putJson("/api/category/{$category->id}", $payload);
 
     $response->assertStatus(403);
 });
@@ -72,7 +79,8 @@ it('student cannot update a category', function () {
 it('admin can delete a category', function () {
     $category = Category::factory()->create();
 
-    $response = $this->actingAs($this->admin)->deleteJson("/api/category/{$category->id}");
+    Sanctum::actingAs($this->admin, ['*']);
+    $response = $this->deleteJson("/api/category/{$category->id}");
 
     $response->assertStatus(200);
 
@@ -82,13 +90,15 @@ it('admin can delete a category', function () {
 it('student cannot delete a category', function () {
     $category = Category::factory()->create();
 
-    $response = $this->actingAs($this->student)->deleteJson("/api/category/{$category->id}");
+    Sanctum::actingAs($this->student, ['*']);
+    $response = $this->deleteJson("/api/category/{$category->id}");
 
     $response->assertStatus(403);
 });
 
 it('requires name when creating a category', function () {
-    $response = $this->actingAs($this->admin)->postJson('/api/category', []);
+    Sanctum::actingAs($this->admin, ['*']);
+    $response = $this->postJson('/api/category', []);
 
     $response->assertStatus(422)
         ->assertJsonValidationErrors('name');
@@ -97,7 +107,8 @@ it('requires name when creating a category', function () {
 it('requires name when updating a category', function () {
     $category = Category::factory()->create();
 
-    $response = $this->actingAs($this->admin)->putJson("/api/category/{$category->id}", []);
+    Sanctum::actingAs($this->admin, ['*']);
+    $response = $this->putJson("/api/category/{$category->id}", []);
 
     $response->assertStatus(422)
         ->assertJsonValidationErrors('name');
