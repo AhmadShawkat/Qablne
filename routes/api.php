@@ -50,8 +50,8 @@ Route::middleware('auth:sanctum')->prefix('admin')->group(function () {
     Route::post('/users', [UsersController::class, 'store']);
     Route::get('/users', [UsersController::class, 'index']);
     Route::get('/users/{user}', [UsersController::class, 'show']);
-    Route::put('/users/{user}', [UsersController::class, 'update']);
+    Route::put('/users/{user}', [UsersController::class, 'update']);        // name/email only, any owner or admin
     Route::delete('/users/{user}', [UsersController::class, 'destroy']);
-    Route::put('/users/{user}/status', [UsersController::class, 'updateStatus']);
-    Route::put('/users/{user}/role', [UsersController::class, 'updateRole']);
+    Route::put('/users/{user}/status', [UsersController::class, 'updateStatus']); // admin only
+    Route::put('/users/{user}/role', [UsersController::class, 'updateRole']);     // admin only
 });

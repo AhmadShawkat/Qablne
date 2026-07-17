@@ -8,15 +8,8 @@ use App\Models\User;
 
 class UserService extends BaseService
 {
-    public function __construct()
-    {
-        parent::__construct();
-    }
 
-    protected function model(): string
-    {
-        return User::class;
-    }
+    protected string $model = User::class;
 
     public function updateUser(User $user, array $data): User
     {
