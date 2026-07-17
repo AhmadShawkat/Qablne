@@ -74,6 +74,7 @@ class TagsController extends Controller
 
     public function update(UpdateTagRequest $request, Tag $tag)
     {
+
         $this->authorize('update', $tag);
 
         try {
@@ -90,7 +91,7 @@ class TagsController extends Controller
         $this->authorize('delete', $tag);
 
         try {
-            $this->tagService->delete($$tag);
+            $this->tagService->delete($tag);
             return $this->success(null, trans('messages.deleted', ['model' => trans('models.tag')]));
         } catch (\Exception $e) {
             logger($e->getMessage());
