@@ -14,11 +14,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
 
-    ->withMiddleware(function (Middleware $middleware) {
-        $middleware->append(SetLocale::class);
-    })
-
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->append(SetLocale::class);
         $middleware->statefulApi();
     })
     ->withExceptions(function (Exceptions $exceptions): void {
