@@ -16,8 +16,8 @@ class RegisterFormRequest extends FormRequest
         return [
             'name'     => 'required|string|max:100',
             'email'    => 'required|email|unique:users,email',
-            'password' => 'required|string|min:8|max:32|confirmed',
-            'role'     => 'required|in:student,provider',
+            'password' => 'required|string|min:8|max:32|confirmed|regex:/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/',
+            'role'     => 'required|in:student,provider,admin',
         ];
     }
 }
