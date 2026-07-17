@@ -14,6 +14,18 @@ return [
         'name_max'      => 'The :model name may not be longer than 255 characters',
         'name_unique'   => 'A :model with this name already exists',
 
+        'email_required' => 'The :model email is required',
+        'email_email'    => 'The :model email must be a valid email address',
+        'email_unique'   => 'This :model email is already taken',
+
+        'password_required' => 'The :model password is required',
+
+        'role_required' => 'The :model role is required',
+        'role_enum'     => 'The selected :model role is invalid',
+
+        'status_required' => 'The :model status is required',
+        'status_enum'    => 'The selected :model status is invalid',
+
         'website_url'   => 'The :model website must be a valid URL',
         'website_max'   => 'The :model website may not be longer than 500 characters',
         'logo_path_string' => 'The :model logo path must be text',
