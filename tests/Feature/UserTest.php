@@ -7,7 +7,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 
-//php artisan test --filter=UsersTest
+//php artisan test --filter=UserTest
 
 beforeEach(function () {
     $this->admin = User::factory()->create(['role' => UserRole::Admin->value]);

@@ -5,4 +5,5 @@ return [
     'tag' => 'Tag',
     'company' => 'Company',
     'user' => 'User',
+    'profile' => 'Profile',
 ];
