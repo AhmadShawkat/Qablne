@@ -12,7 +12,7 @@ use App\Services\UserService;
 use App\Traits\HasPagination;
 use Illuminate\Http\Request;
 
-class UsersController extends Controller
+class UserController extends Controller
 {
     use HasPagination;
 

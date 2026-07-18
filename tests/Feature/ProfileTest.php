@@ -22,14 +22,14 @@ beforeEach(function () {
 it('returns 401 when an unauthenticated user tries to view the profile', function () {
     auth()->logout();
 
-    $this->getJson('/api/profile')
+    $this->getJson('/api/profiles')
         ->assertStatus(401);
 });
 
 it('returns 401 when an unauthenticated user tries to update the profile', function () {
     auth()->logout();
 
-    $this->putJson('/api/profile', [])
+    $this->putJson('/api/profiles', [])
         ->assertStatus(401);
 });
 
@@ -38,7 +38,7 @@ it('returns 401 when an unauthenticated user tries to update the profile', funct
 // ----------------------------------------------------------------------
 
 it('shows the profile of the authenticated user', function () {
-    $this->getJson('/api/profile')
+    $this->getJson('/api/profiles')
         ->assertStatus(200)
         ->assertJsonStructure([
             'success',
@@ -63,7 +63,7 @@ it('shows the profile of the authenticated user', function () {
 it('returns 404 when the authenticated user has no profile', function () {
     $this->profile->delete();
 
-    $this->getJson('/api/profile')
+    $this->getJson('/api/profiles')
         ->assertStatus(404);
 });
 
@@ -78,7 +78,7 @@ it('updates the profile of the authenticated user', function () {
         'github_url'   => null,
     ];
 
-    $this->putJson('/api/profile', $payload)
+    $this->putJson('/api/profiles', $payload)
         ->assertStatus(200)
         ->assertJsonFragment([
             'bio' => 'Updated bio',
@@ -95,7 +95,7 @@ it('updates the profile of the authenticated user', function () {
 it('returns 404 when trying to update a non‑existent profile', function () {
     $this->profile->delete();
 
-    $this->putJson('/api/profile', ['bio' => 'test'])
+    $this->putJson('/api/profiles', ['bio' => 'test'])
         ->assertStatus(404);
 });
 
@@ -104,7 +104,7 @@ it('returns 404 when trying to update a non‑existent profile', function () {
 // ----------------------------------------------------------------------
 
 it('fails validation when linkedin_url is not a valid URL', function () {
-    $this->putJson('/api/profile', [
+    $this->putJson('/api/profiles', [
         'linkedin_url' => 'not-a-url',
     ])
         ->assertStatus(422)
@@ -112,7 +112,7 @@ it('fails validation when linkedin_url is not a valid URL', function () {
 });
 
 it('passes validation when all fields are omitted (all optional)', function () {
-    $this->putJson('/api/profile', [])
+    $this->putJson('/api/profiles', [])
         ->assertStatus(200);
 });
 
@@ -121,7 +121,7 @@ it('updates the photo_path of the authenticated user', function () {
         'photo_path' => 'profiles/photos/new-avatar.jpg',
     ];
 
-    $this->putJson('/api/profile', $payload)
+    $this->putJson('/api/profiles', $payload)
         ->assertStatus(200)
         ->assertJsonFragment([
             'photo_path' => 'profiles/photos/new-avatar.jpg',
@@ -136,7 +136,7 @@ it('updates the photo_path of the authenticated user', function () {
 it('ignores user_id if it is present in the update payload', function () {
     $otherUser = User::factory()->create(['role' => 'student']);
 
-    $this->putJson('/api/profile', [
+    $this->putJson('/api/profiles', [
         'bio'     => 'Trying to hijack',
         'user_id' => $otherUser->id,
     ])->assertStatus(200);
@@ -158,7 +158,7 @@ it('ignores user_id if it is present in the update payload', function () {
 // ----------------------------------------------------------------------
 
 it('fails validation when photo_path is not a string', function () {
-    $this->putJson('/api/profile', [
+    $this->putJson('/api/profiles', [
         'photo_path' => ['not', 'a', 'string'],
     ])
         ->assertStatus(422)
@@ -166,7 +166,7 @@ it('fails validation when photo_path is not a string', function () {
 });
 
 it('fails validation when photo_path exceeds 500 characters', function () {
-    $this->putJson('/api/profile', [
+    $this->putJson('/api/profiles', [
         'photo_path' => str_repeat('a', 501),
     ])
         ->assertStatus(422)
@@ -174,7 +174,7 @@ it('fails validation when photo_path exceeds 500 characters', function () {
 });
 
 it('fails validation when bio exceeds 500 characters', function () {
-    $this->putJson('/api/profile', [
+    $this->putJson('/api/profiles', [
         'bio' => str_repeat('a', 501),
     ])
         ->assertStatus(422)
@@ -184,7 +184,7 @@ it('fails validation when bio exceeds 500 characters', function () {
 it('fails validation when linkedin_url exceeds 500 characters', function () {
     $longUrl = 'https://linkedin.com/in/' . str_repeat('a', 490);
 
-    $this->putJson('/api/profile', [
+    $this->putJson('/api/profiles', [
         'linkedin_url' => $longUrl,
     ])
         ->assertStatus(422)

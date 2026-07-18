@@ -10,7 +10,7 @@ use App\Services\CompanyService;
 use App\Traits\HasPagination;
 use Illuminate\Http\Request;
 
-class CompaniesController extends Controller
+class CompanyController extends Controller
 {
     use HasPagination;
 

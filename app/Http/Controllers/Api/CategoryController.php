@@ -10,7 +10,7 @@ use App\Services\CategoryService;
 use App\Traits\HasPagination;
 use Illuminate\Http\Request;
 
-class CategoriesController extends Controller
+class CategoryController extends Controller
 {
     use HasPagination;
 

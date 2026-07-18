@@ -19,7 +19,7 @@ beforeEach(function () {
 it('can list companies as student', function () {
     Company::factory()->count(3)->create();
 
-    $response = $this->actingAs($this->student)->getJson('/api/company');
+    $response = $this->actingAs($this->student)->getJson('/api/companies');
 
     $response->assertStatus(200)
         ->assertJsonCount(3, 'data');
@@ -28,7 +28,7 @@ it('can list companies as student', function () {
 it('can list companies as admin', function () {
     Company::factory()->count(3)->create();
 
-    $response = $this->actingAs($this->admin)->getJson('/api/company');
+    $response = $this->actingAs($this->admin)->getJson('/api/companies');
 
     $response->assertStatus(200)
         ->assertJsonCount(3, 'data');
@@ -39,7 +39,7 @@ it('can list companies as admin', function () {
 it('can show a company as student', function () {
     $company = Company::factory()->create();
 
-    $response = $this->actingAs($this->student)->getJson('/api/company/'.$company->id);
+    $response = $this->actingAs($this->student)->getJson('/api/companies/'.$company->id);
 
     $response->assertStatus(200)
         ->assertJsonPath('data.id', $company->id);
@@ -48,7 +48,7 @@ it('can show a company as student', function () {
 it('can show a company as admin', function () {
     $company = Company::factory()->create();
 
-    $response = $this->actingAs($this->admin)->getJson('/api/company/'.$company->id);
+    $response = $this->actingAs($this->admin)->getJson('/api/companies/'.$company->id);
 
     $response->assertStatus(200)
         ->assertJsonPath('data.id', $company->id);
@@ -57,7 +57,7 @@ it('can show a company as admin', function () {
 // ---------- CREATE ----------
 
 it('can create a company as admin', function () {
-    $response = $this->actingAs($this->admin)->postJson('/api/company', [
+    $response = $this->actingAs($this->admin)->postJson('/api/companies', [
         'name' => 'New Company',
         'website' => 'https://example.com',
         'logo_path' => 'logos/example.png',
@@ -70,7 +70,7 @@ it('can create a company as admin', function () {
 });
 
 it('cannot create a company as student', function () {
-    $response = $this->actingAs($this->student)->postJson('/api/company', [
+    $response = $this->actingAs($this->student)->postJson('/api/companies', [
         'name' => 'Student Company',
     ]);
 
@@ -82,7 +82,7 @@ it('cannot create a company as student', function () {
 it('can update a company as admin', function () {
     $company = Company::factory()->create();
 
-    $response = $this->actingAs($this->admin)->putJson('/api/company/'.$company->id, [
+    $response = $this->actingAs($this->admin)->putJson('/api/companies/'.$company->id, [
         'name' => 'Updated Company',
         'website' => 'https://updated.com',
         'logo_path' => 'logos/updated.png',
@@ -97,7 +97,7 @@ it('can update a company as admin', function () {
 it('cannot update a company as student', function () {
     $company = Company::factory()->create();
 
-    $response = $this->actingAs($this->student)->putJson('/api/company/'.$company->id, [
+    $response = $this->actingAs($this->student)->putJson('/api/companies/'.$company->id, [
         'name' => 'Student Update',
     ]);
 
@@ -109,7 +109,7 @@ it('cannot update a company as student', function () {
 it('can delete a company as admin', function () {
     $company = Company::factory()->create();
 
-    $response = $this->actingAs($this->admin)->deleteJson('/api/company/'.$company->id);
+    $response = $this->actingAs($this->admin)->deleteJson('/api/companies/'.$company->id);
 
     $response->assertStatus(200);
 
@@ -119,7 +119,7 @@ it('can delete a company as admin', function () {
 it('cannot delete a company as student', function () {
     $company = Company::factory()->create();
 
-    $response = $this->actingAs($this->student)->deleteJson('/api/company/'.$company->id);
+    $response = $this->actingAs($this->student)->deleteJson('/api/companies/'.$company->id);
 
     $response->assertStatus(403);
 });
@@ -127,7 +127,7 @@ it('cannot delete a company as student', function () {
 // ---------- VALIDATION ----------
 
 it('cannot create a company with empty name', function () {
-    $response = $this->actingAs($this->admin)->postJson('/api/company', [
+    $response = $this->actingAs($this->admin)->postJson('/api/companies', [
         'name' => '',
     ]);
 
@@ -138,7 +138,7 @@ it('cannot create a company with empty name', function () {
 it('cannot create a company with duplicate name', function () {
     Company::factory()->create(['name' => 'TechCorp']);
 
-    $response = $this->actingAs($this->admin)->postJson('/api/company', [
+    $response = $this->actingAs($this->admin)->postJson('/api/companies', [
         'name' => 'TechCorp',
     ]);
 
@@ -149,7 +149,7 @@ it('cannot create a company with duplicate name', function () {
 it('cannot update a company to an empty name', function () {
     $company = Company::factory()->create();
 
-    $response = $this->actingAs($this->admin)->putJson('/api/company/'.$company->id, [
+    $response = $this->actingAs($this->admin)->putJson('/api/companies/'.$company->id, [
         'name' => '',
     ]);
 
@@ -161,7 +161,7 @@ it('cannot update a company to a name that already exists on another company', f
     $existing = Company::factory()->create(['name' => 'Alpha']);
     $company = Company::factory()->create(['name' => 'Beta']);
 
-    $response = $this->actingAs($this->admin)->putJson('/api/company/'.$company->id, [
+    $response = $this->actingAs($this->admin)->putJson('/api/companies/'.$company->id, [
         'name' => 'Alpha',
     ]);
 
@@ -172,7 +172,7 @@ it('cannot update a company to a name that already exists on another company', f
 it('allows updating a company to its own current name', function () {
     $company = Company::factory()->create(['name' => 'Gamma']);
 
-    $response = $this->actingAs($this->admin)->putJson('/api/company/'.$company->id, [
+    $response = $this->actingAs($this->admin)->putJson('/api/companies/'.$company->id, [
         'name' => 'Gamma',
     ]);
 
@@ -180,7 +180,7 @@ it('allows updating a company to its own current name', function () {
 });
 
 it('cannot create a company with invalid website', function () {
-    $response = $this->actingAs($this->admin)->postJson('/api/company', [
+    $response = $this->actingAs($this->admin)->postJson('/api/companies', [
         'name' => 'Bad URL',
         'website' => 'not-a-url',
     ]);
@@ -192,7 +192,7 @@ it('cannot create a company with invalid website', function () {
 it('cannot create a company with website exceeding max length', function () {
     $longUrl = 'https://' . str_repeat('a', 500) . '.com';
 
-    $response = $this->actingAs($this->admin)->postJson('/api/company', [
+    $response = $this->actingAs($this->admin)->postJson('/api/companies', [
         'name' => 'Long URL',
         'website' => $longUrl,
     ]);
@@ -204,7 +204,7 @@ it('cannot create a company with website exceeding max length', function () {
 it('cannot create a company with logo_path exceeding max length', function () {
     $longPath = str_repeat('a', 501);
 
-    $response = $this->actingAs($this->admin)->postJson('/api/company', [
+    $response = $this->actingAs($this->admin)->postJson('/api/companies', [
         'name' => 'Long Logo',
         'logo_path' => $longPath,
     ]);
@@ -218,13 +218,13 @@ it('cannot create a company with logo_path exceeding max length', function () {
 it('cannot list companies as guest', function () {
     Company::factory()->count(3)->create();
 
-    $response = $this->getJson('/api/company');
+    $response = $this->getJson('/api/companies');
 
     $response->assertStatus(401);
 });
 
 it('cannot create a company as guest', function () {
-    $response = $this->postJson('/api/company', ['name' => 'Guest Company']);
+    $response = $this->postJson('/api/companies', ['name' => 'Guest Company']);
 
     $response->assertStatus(401);
 });
@@ -232,7 +232,7 @@ it('cannot create a company as guest', function () {
 it('cannot update a company as guest', function () {
     $company = Company::factory()->create();
 
-    $response = $this->putJson('/api/company/'.$company->id, ['name' => 'Guest Update']);
+    $response = $this->putJson('/api/companies/'.$company->id, ['name' => 'Guest Update']);
 
     $response->assertStatus(401);
 });
@@ -240,7 +240,7 @@ it('cannot update a company as guest', function () {
 it('cannot delete a company as guest', function () {
     $company = Company::factory()->create();
 
-    $response = $this->deleteJson('/api/company/'.$company->id);
+    $response = $this->deleteJson('/api/companies/'.$company->id);
 
     $response->assertStatus(401);
 });
@@ -259,7 +259,7 @@ it('cascades delete to company_question pivot rows', function () {
         'question_id' => $question->id,
     ]);
 
-    $this->actingAs($this->admin)->deleteJson('/api/company/'.$company->id)
+    $this->actingAs($this->admin)->deleteJson('/api/companies/'.$company->id)
         ->assertStatus(200);
 
     $this->assertDatabaseMissing('company_question', [

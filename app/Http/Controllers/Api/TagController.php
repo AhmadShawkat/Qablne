@@ -10,7 +10,7 @@ use App\Services\TagService;
 use App\Traits\HasPagination;
 use Illuminate\Http\Request;
 
-class TagsController extends Controller
+class TagController extends Controller
 {
     use HasPagination;
 

@@ -8,7 +8,7 @@ use App\Services\ProfileService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
-class ProfilesController extends Controller
+class ProfileController extends Controller
 {
     protected ProfileService $profileService;
 

@@ -5,6 +5,8 @@ use App\Models\Tag;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
+//php artisan test --filter=TagTest
+
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
@@ -17,7 +19,7 @@ beforeEach(function () {
 it('can list tags as student', function () {
     Tag::factory()->count(3)->create();
 
-    $response = $this->actingAs($this->student)->getJson('/api/tag');
+    $response = $this->actingAs($this->student)->getJson('/api/tags');
 
     $response->assertStatus(200)
         ->assertJsonCount(3, 'data');
@@ -26,7 +28,7 @@ it('can list tags as student', function () {
 it('can list tags as admin', function () {
     Tag::factory()->count(3)->create();
 
-    $response = $this->actingAs($this->admin)->getJson('/api/tag');
+    $response = $this->actingAs($this->admin)->getJson('/api/tags');
 
     $response->assertStatus(200)
         ->assertJsonCount(3, 'data');
@@ -37,7 +39,7 @@ it('can list tags as admin', function () {
 it('can show a tag as student', function () {
     $tag = Tag::factory()->create();
 
-    $response = $this->actingAs($this->student)->getJson('/api/tag/'.$tag->id);
+    $response = $this->actingAs($this->student)->getJson('/api/tags/'.$tag->id);
 
     $response->assertStatus(200)
         ->assertJsonPath('data.id', $tag->id);
@@ -46,7 +48,7 @@ it('can show a tag as student', function () {
 it('can show a tag as admin', function () {
     $tag = Tag::factory()->create();
 
-    $response = $this->actingAs($this->admin)->getJson('/api/tag/'.$tag->id);
+    $response = $this->actingAs($this->admin)->getJson('/api/tags/'.$tag->id);
 
     $response->assertStatus(200)
         ->assertJsonPath('data.id', $tag->id);
@@ -55,7 +57,7 @@ it('can show a tag as admin', function () {
 // ---------- CREATE ----------
 
 it('can create a tag as admin', function () {
-    $response = $this->actingAs($this->admin)->postJson('/api/tag', [
+    $response = $this->actingAs($this->admin)->postJson('/api/tags', [
         'name' => 'New Tag',
     ]);
 
@@ -66,7 +68,7 @@ it('can create a tag as admin', function () {
 });
 
 it('cannot create a tag as student', function () {
-    $response = $this->actingAs($this->student)->postJson('/api/tag', [
+    $response = $this->actingAs($this->student)->postJson('/api/tags', [
         'name' => 'Student Tag',
     ]);
 
@@ -78,7 +80,7 @@ it('cannot create a tag as student', function () {
 it('can update a tag as admin', function () {
     $tag = Tag::factory()->create();
 
-    $response = $this->actingAs($this->admin)->putJson('/api/tag/'.$tag->id, [
+    $response = $this->actingAs($this->admin)->putJson('/api/tags/'.$tag->id, [
         'name' => 'Updated Tag',
     ]);
 
@@ -91,7 +93,7 @@ it('can update a tag as admin', function () {
 it('cannot update a tag as student', function () {
     $tag = Tag::factory()->create();
 
-    $response = $this->actingAs($this->student)->putJson('/api/tag/'.$tag->id, [
+    $response = $this->actingAs($this->student)->putJson('/api/tags/'.$tag->id, [
         'name' => 'Student Update',
     ]);
 
@@ -103,7 +105,7 @@ it('cannot update a tag as student', function () {
 it('can delete a tag as admin', function () {
     $tag = Tag::factory()->create();
 
-    $response = $this->actingAs($this->admin)->deleteJson('/api/tag/'.$tag->id);
+    $response = $this->actingAs($this->admin)->deleteJson('/api/tags/'.$tag->id);
 
     $response->assertStatus(200);
 
@@ -113,13 +115,13 @@ it('can delete a tag as admin', function () {
 it('cannot delete a tag as student', function () {
     $tag = Tag::factory()->create();
 
-    $response = $this->actingAs($this->student)->deleteJson('/api/tag/'.$tag->id);
+    $response = $this->actingAs($this->student)->deleteJson('/api/tags/'.$tag->id);
 
     $response->assertStatus(403);
 });
 
 it('cannot create a tag with empty name', function () {
-    $response = $this->actingAs($this->admin)->postJson('/api/tag', [
+    $response = $this->actingAs($this->admin)->postJson('/api/tags', [
         'name' => '',
     ]);
 
@@ -130,7 +132,7 @@ it('cannot create a tag with empty name', function () {
 it('cannot create a tag with duplicate name', function () {
     Tag::factory()->create(['name' => 'Graphs']);
 
-    $response = $this->actingAs($this->admin)->postJson('/api/tag', [
+    $response = $this->actingAs($this->admin)->postJson('/api/tags', [
         'name' => 'Graphs',
     ]);
 
@@ -141,7 +143,7 @@ it('cannot create a tag with duplicate name', function () {
 it('cannot update a tag to an empty name', function () {
     $tag = Tag::factory()->create();
 
-    $response = $this->actingAs($this->admin)->putJson('/api/tag/'.$tag->id, [
+    $response = $this->actingAs($this->admin)->putJson('/api/tags/'.$tag->id, [
         'name' => '',
     ]);
 
@@ -153,7 +155,7 @@ it('cannot update a tag to a name that already exists on another tag', function 
     $existing = Tag::factory()->create(['name' => 'Greedy']);
     $tag = Tag::factory()->create(['name' => 'Two Pointers']);
 
-    $response = $this->actingAs($this->admin)->putJson('/api/tag/'.$tag->id, [
+    $response = $this->actingAs($this->admin)->putJson('/api/tags/'.$tag->id, [
         'name' => 'Greedy',
     ]);
 
@@ -164,7 +166,7 @@ it('cannot update a tag to a name that already exists on another tag', function 
 it('allows updating a tag to its own current name', function () {
     $tag = Tag::factory()->create(['name' => 'Dynamic Programming']);
 
-    $response = $this->actingAs($this->admin)->putJson('/api/tag/'.$tag->id, [
+    $response = $this->actingAs($this->admin)->putJson('/api/tags/'.$tag->id, [
         'name' => 'Dynamic Programming',
     ]);
 
@@ -176,13 +178,13 @@ it('allows updating a tag to its own current name', function () {
 it('cannot list tags as guest', function () {
     Tag::factory()->count(3)->create();
 
-    $response = $this->getJson('/api/tag');
+    $response = $this->getJson('/api/tags');
 
     $response->assertStatus(401);
 });
 
 it('cannot create a tag as guest', function () {
-    $response = $this->postJson('/api/tag', ['name' => 'Guest Tag']);
+    $response = $this->postJson('/api/tags', ['name' => 'Guest Tag']);
 
     $response->assertStatus(401);
 });
@@ -190,7 +192,7 @@ it('cannot create a tag as guest', function () {
 it('cannot update a tag as guest', function () {
     $tag = Tag::factory()->create();
 
-    $response = $this->putJson('/api/tag/'.$tag->id, ['name' => 'Guest Update']);
+    $response = $this->putJson('/api/tags/'.$tag->id, ['name' => 'Guest Update']);
 
     $response->assertStatus(401);
 });
@@ -198,7 +200,7 @@ it('cannot update a tag as guest', function () {
 it('cannot delete a tag as guest', function () {
     $tag = Tag::factory()->create();
 
-    $response = $this->deleteJson('/api/tag/'.$tag->id);
+    $response = $this->deleteJson('/api/tags/'.$tag->id);
 
     $response->assertStatus(401);
 });
