@@ -30,5 +30,12 @@ return [
         'website_max'   => 'يجب ألا يتجاوز رابط موقع :model 500 حرفًا',
         'logo_path_string' => 'يجب أن يكون مسار شعار :model نصًا',
         'logo_path_max' => 'يجب ألا يتجاوز مسار شعار :model 500 حرفًا',
+
+        'bio_string'      => 'يجب أن تكون السيرة الذاتية لـ :model نصًا',
+        'bio_max'         => 'يجب ألا تتجاوز السيرة الذاتية لـ :model :max حرفًا',
+        'linkedin_url_url' => 'يجب أن يكون رابط LinkedIn لـ :model صحيحًا',
+        'linkedin_url_max' => 'يجب ألا يتجاوز رابط LinkedIn لـ :model :max حرفًا',
+        'github_url_url'   => 'يجب أن يكون رابط GitHub لـ :model صحيحًا',
+        'github_url_max'   => 'يجب ألا يتجاوز رابط GitHub لـ :model :max حرفًا',
     ],
 ];

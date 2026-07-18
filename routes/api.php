@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\Auth\AuthController;
 use App\Http\Controllers\Api\CategoriesController;
 use App\Http\Controllers\Api\CompaniesController;
+use App\Http\Controllers\Api\ProfilesController;
 use App\Http\Controllers\Api\TagsController;
 use App\Http\Controllers\Api\UsersController;
 use Illuminate\Support\Facades\Route;
@@ -44,6 +45,11 @@ Route::middleware('auth:sanctum')->prefix('company')->group(function () {
     Route::post('',[CompaniesController::class,'store']);
     Route::put('{company}',[CompaniesController::class,'update']);
     Route::delete('{company}',[CompaniesController::class,'destroy']);
+});
+
+Route::middleware('auth:sanctum')->prefix('profile')->group(function () {
+    Route::get('', [ProfilesController::class, 'show']);
+    Route::put('', [ProfilesController::class, 'update']);
 });
 
 Route::middleware('auth:sanctum')->prefix('admin')->group(function () {

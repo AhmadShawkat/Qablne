@@ -30,5 +30,12 @@ return [
         'website_max'   => 'The :model website may not be longer than 500 characters',
         'logo_path_string' => 'The :model logo path must be text',
         'logo_path_max' => 'The :model logo path may not be longer than 500 characters',
+
+        'bio_string'     => 'The :model bio must be text',
+        'bio_max'        => 'The :model bio may not be longer than :max characters',
+        'linkedin_url_url' => 'The :model LinkedIn URL must be a valid URL',
+        'linkedin_url_max' => 'The :model LinkedIn URL may not be longer than :max characters',
+        'github_url_url'   => 'The :model GitHub URL must be a valid URL',
+        'github_url_max'   => 'The :model GitHub URL may not be longer than :max characters',
     ],
 ];

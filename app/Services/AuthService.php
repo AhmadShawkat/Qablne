@@ -13,8 +13,7 @@ class AuthService
 {
     public function register(array $data): User
     {
-        DB::beginTransaction();
-        try {
+        return DB::transaction(function () use ($data) {
             $user = User::create([
                 'name'     => $data['name'],
                 'email'    => $data['email'],
@@ -22,20 +21,13 @@ class AuthService
                 'role'     => $data['role'],
             ]);
 
-            Profile::create([
-                'user_id' => $user->id,
-            ]);
+            Profile::create(['user_id' => $user->id]);
 
             Auth::guard('web')->login($user);
             request()->session()->regenerate();
 
-            DB::commit();
-
             return $user->load('profile');
-        } catch (\Exception $e) {
-            DB::rollBack();
-            throw $e;
-        }
+        });
     }
 
     public function login(array $data): ?User
