@@ -8,6 +8,10 @@ return [
     'updated'        => ':model updated successfully',
     'deleted'        => ':model deleted successfully',
 
+    'models' => [
+        'company_question' => 'Company–Question Link',
+    ],
+
     'validation' => [
         'name_required' => 'The :model name is required',
         'name_string'   => 'The :model name must be text',
@@ -76,6 +80,15 @@ return [
         'difficulty_in'              => 'The selected :model difficulty is invalid',
         'tag_not_found'              => 'One or more tags do not exist',
         'company_not_found'          => 'One or more companies do not exist',
+
+        // ── company_question (pivot) ──
+        'company_id_required'            => 'The :model company is required',
+        'company_id_integer'             => 'The :model company ID must be an integer',
+        'company_id_exists'              => 'The selected :model company does not exist',
+        'question_id_required'           => 'The :model question is required',
+        'question_id_integer'            => 'The :model question ID must be an integer',
+        'question_id_exists'             => 'The selected :model question does not exist',
+        'company_question_already_exists'=> 'This :model combination already exists',
 
         // ── question_tag ──
         'question_id_required'       => 'The :model question is required',

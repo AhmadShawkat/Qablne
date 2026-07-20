@@ -11,4 +11,5 @@ return [
     'question' => 'Question',
     'test_case' => 'Test case',
     'question_tag' => 'Question Tag',
+    'company_question' => 'Company Question',
 ];

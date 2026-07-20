@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\Auth\AuthController;
 use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\CompanyController;
+use App\Http\Controllers\Api\CompanyQuestionController;
 use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\ProviderController;
 use App\Http\Controllers\Api\QuestionController;
@@ -84,6 +85,15 @@ Route::middleware('auth:sanctum')->prefix('question-tags')->group(function () {
     Route::post('', [QuestionTagController::class, 'store']);
     Route::put('{questionTag}', [QuestionTagController::class, 'update']);
     Route::delete('{questionTag}', [QuestionTagController::class, 'destroy']);
+});
+
+// ─── Company–Question pivot ─────────────────────────────────────────
+Route::middleware('auth:sanctum')->prefix('company-questions')->group(function () {
+    Route::get('', [CompanyQuestionController::class, 'index']);
+    Route::get('{companyQuestion}', [CompanyQuestionController::class, 'show']);
+    Route::post('', [CompanyQuestionController::class, 'store']);
+    Route::put('{companyQuestion}', [CompanyQuestionController::class, 'update']);
+    Route::delete('{companyQuestion}', [CompanyQuestionController::class, 'destroy']);
 });
 
 // ─── Admin routes ─────────────────────────────────────────────────
