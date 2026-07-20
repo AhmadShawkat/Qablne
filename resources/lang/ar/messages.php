@@ -8,6 +8,10 @@ return [
     'updated'        => 'تم تحديث :model بنجاح',
     'deleted'        => 'تم حذف :model بنجاح',
 
+    'models' => [
+        'company_question' => 'رابط الشركة والسؤال',
+    ],
+
     'validation' => [
         'name_required' => 'اسم :model مطلوب',
         'name_string'   => 'يجب أن يكون اسم :model نصًا',
@@ -76,6 +80,15 @@ return [
         'difficulty_in'              => 'الصعوبة المحددة لـ :model غير صالحة',
         'tag_not_found'              => 'واحد أو أكثر من الوسوم غير موجودة',
         'company_not_found'          => 'واحد أو أكثر من الشركات غير موجودة',
+
+        // ── company_question (Arabic) ──
+        'company_id_required'            => 'شركة :model مطلوبة',
+        'company_id_integer'             => 'يجب أن يكون معرف شركة :model عددًا صحيحًا',
+        'company_id_exists'              => 'الشركة المحددة لـ :model غير موجودة',
+        'question_id_required'           => 'سؤال :model مطلوب',
+        'question_id_integer'            => 'يجب أن يكون معرف سؤال :model عددًا صحيحًا',
+        'question_id_exists'             => 'السؤال المحدد لـ :model غير موجود',
+        'company_question_already_exists'=> 'هذا الرابط لـ :model موجود مسبقًا',
 
         // ── question_tag (Arabic) ──
         'question_id_required'       => 'سؤال :model مطلوب',
