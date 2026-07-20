@@ -13,4 +13,5 @@ return [
     'question_tag' => 'ارتباط السؤال بالوسم',
     'company_question' => 'أسئلة الشركة',
     'user_solved_question' => 'سؤال تم حله من قبل المستخدم',
+    'submission' => 'إرسال',
 ];

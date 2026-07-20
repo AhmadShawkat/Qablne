@@ -14,7 +14,7 @@ class UpdateUserSolvedQuestionRequest extends FormRequest
 
     public function rules(): array
     {
-        $userSolvedQuestion = $this->route('user_solved_question');
+        $userSolvedQuestion = $this->route('userSolvedQuestion');
 
         return [
             'user_id'       => ['sometimes', 'integer', 'exists:users,id'],

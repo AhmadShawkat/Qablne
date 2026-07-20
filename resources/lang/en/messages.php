@@ -107,5 +107,12 @@ return [
         'question_id_unique'       => 'This question has already been solved by this user.',
         'submission_id_exists'     => 'The selected submission does not exist.',
         'submission_id_integer'    => 'The submission must be an integer.',
+
+        // ── submission ──
+        'language_required'        => 'The :model language is required.',
+        'language_string'          => 'The :model language must be text.',
+        'language_max'             => 'The :model language may not be longer than 30 characters.',
+        'source_code_required'     => 'The :model source code is required.',
+        'source_code_string'       => 'The :model source code must be text.',
     ],
 ];

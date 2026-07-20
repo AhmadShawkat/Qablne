@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\ProviderController;
 use App\Http\Controllers\Api\QuestionController;
 use App\Http\Controllers\Api\QuestionTagController;
+use App\Http\Controllers\Api\SubmissionController;
 use App\Http\Controllers\Api\TagController;
 use App\Http\Controllers\Api\TestCaseController;
 use App\Http\Controllers\Api\UserController;
@@ -125,4 +126,15 @@ Route::middleware('auth:sanctum')->prefix('user-solved-questions')->group(functi
     Route::post('', [UserSolvedQuestionController::class, 'store']);
     Route::put('{userSolvedQuestion}', [UserSolvedQuestionController::class, 'update']);
     Route::delete('{userSolvedQuestion}', [UserSolvedQuestionController::class, 'destroy']);
+});
+
+// ─── Submissions (student only) ────────────────────────────────────
+Route::middleware('auth:sanctum')->prefix('submissions')->group(function () {
+    Route::get('{submission}', [SubmissionController::class, 'show']);
+});
+
+// ─── Submissions per question (student only) ───────────────────────
+Route::middleware('auth:sanctum')->prefix('questions/{question}/submissions')->group(function () {
+    Route::get('', [SubmissionController::class, 'index']);
+    Route::post('', [SubmissionController::class, 'store']);
 });
