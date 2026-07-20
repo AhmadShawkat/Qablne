@@ -35,7 +35,10 @@ class ProviderController extends Controller
             $this->perPage($request)
         );
 
-        return $this->success($providers);
+        return $this->success(
+            $providers,
+            trans('messages.list_retrieved', ['model' => trans('models.provider')])
+        );
     }
 
     /**
@@ -47,7 +50,10 @@ class ProviderController extends Controller
 
         $provider->load(['user', 'country', 'categories']);
 
-        return $this->success($provider);
+        return $this->success(
+            $provider,
+            trans('messages.retrieved', ['model' => trans('models.provider')])
+        );
     }
 
     /**
@@ -59,7 +65,10 @@ class ProviderController extends Controller
 
         $availabilities = $this->service->getAllAvailabilities($provider->id);
 
-        return $this->success($availabilities);
+        return $this->success(
+            $availabilities,
+            trans('messages.list_retrieved', ['model' => trans('models.provider_availability')])
+        );
     }
 
     /**

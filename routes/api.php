@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\ProviderController;
 use App\Http\Controllers\Api\QuestionController;
 use App\Http\Controllers\Api\TagController;
+use App\Http\Controllers\Api\TestCaseController; // added import
 use App\Http\Controllers\Api\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -90,4 +91,8 @@ Route::middleware('auth:sanctum')->prefix('admin')->group(function () {
     Route::post('/questions', [QuestionController::class, 'store']);
     Route::put('/questions/{question}', [QuestionController::class, 'update']);
     Route::delete('/questions/{question}', [QuestionController::class, 'destroy']);
+
+    // Test cases (admin only) — new routes added
+    Route::post('/questions/{question}/test-cases', [TestCaseController::class, 'store']);
+    Route::delete('/test-cases/{test_case}', [TestCaseController::class, 'destroy']);
 });

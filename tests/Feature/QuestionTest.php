@@ -6,6 +6,7 @@ use App\Enums\UserRole;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
+//php artisan test --filter=QuestionTest
 
 beforeEach(function () {
     $this->admin = User::factory()->create(['role' => UserRole::Admin]);

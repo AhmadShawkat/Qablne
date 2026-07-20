@@ -34,7 +34,10 @@ class QuestionController extends Controller
 
         $questions = $this->service->getAll($filters, $this->perPage($request));
 
-        return $this->success($questions);
+        return $this->success(
+            $questions,
+            trans('messages.list_retrieved', ['model' => trans('models.question')])
+        );
     }
 
     /**
@@ -50,8 +53,10 @@ class QuestionController extends Controller
             'testCases' => fn ($q) => $q->where('is_sample', true),
         ]);
 
-
-        return $this->success($question);
+        return $this->success(
+            $question,
+            trans('messages.retrieved', ['model' => trans('models.question')])
+        );
     }
 
     /**
@@ -63,7 +68,10 @@ class QuestionController extends Controller
 
         $question = $this->service->create($request->validated());
 
-        return $this->created($question);
+        return $this->created(
+            $question,
+            trans('messages.created', ['model' => trans('models.question')])
+        );
     }
 
     /**
@@ -75,7 +83,10 @@ class QuestionController extends Controller
 
         $question = $this->service->update($question, $request->validated());
 
-        return $this->success($question);
+        return $this->success(
+            $question,
+            trans('messages.updated', ['model' => trans('models.question')])
+        );
     }
 
     /**
@@ -87,7 +98,9 @@ class QuestionController extends Controller
 
         $this->service->delete($question);
 
-        return $this->noContent();
+        return $this->noContent(
+            trans('messages.deleted', ['model' => trans('models.question')])
+        );
     }
 
     /**
@@ -105,6 +118,9 @@ class QuestionController extends Controller
             ->with('tags')
             ->get();
 
-        return $this->success($questions);
+        return $this->success(
+            $questions,
+            trans('messages.list_retrieved', ['model' => trans('models.question')])
+        );
     }
 }
