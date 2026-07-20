@@ -124,5 +124,9 @@ class Question extends Model
         return $this->hasMany(TestCase::class);
     }
 
+    public function submissions(): HasMany
+    {
+        return $this->hasMany(Submission::class);
+    }
 
 }

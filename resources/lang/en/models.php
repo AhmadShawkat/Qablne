@@ -12,4 +12,6 @@ return [
     'test_case' => 'Test case',
     'question_tag' => 'Question Tag',
     'company_question' => 'Company Question',
+    'user_solved_question' => 'User Solved Question',
+    'submission' => 'Submission',
 ];

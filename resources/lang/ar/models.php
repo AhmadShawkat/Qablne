@@ -11,5 +11,7 @@ return [
     'question' => 'سؤال',
     'test_case' => 'حالة اختبار',
     'question_tag' => 'ارتباط السؤال بالوسم',
-    'company_question' => 'أسئلة الشركة'
+    'company_question' => 'أسئلة الشركة',
+    'user_solved_question' => 'سؤال تم حله من قبل المستخدم',
+    'submission' => 'إرسال',
 ];
