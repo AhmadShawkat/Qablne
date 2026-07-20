@@ -37,5 +37,33 @@ return [
         'linkedin_url_max' => 'يجب ألا يتجاوز رابط LinkedIn لـ :model :max حرفًا',
         'github_url_url'   => 'يجب أن يكون رابط GitHub لـ :model صحيحًا',
         'github_url_max'   => 'يجب ألا يتجاوز رابط GitHub لـ :model :max حرفًا',
+
+        // ── provider profile (Arabic) ──
+        'hour_price_required' => 'سعر الساعة لـ :model مطلوب',
+        'hour_price_numeric'  => 'يجب أن يكون سعر الساعة لـ :model رقمًا',
+        'hour_price_min'      => 'يجب أن يكون سعر الساعة لـ :model على الأقل 0',
+        'currency_required'   => 'عملة :model مطلوبة',
+        'currency_size'       => 'يجب أن تكون عملة :model مكونة من 3 أحرف بالضبط',
+        'phone_number_required' => 'رقم الهاتف لـ :model مطلوب',
+        'phone_number_string'   => 'يجب أن يكون رقم الهاتف لـ :model نصًا',
+        'phone_number_max'      => 'يجب ألا يتجاوز رقم الهاتف لـ :model :max حرفًا',
+        'years_experience_integer' => 'يجب أن تكون سنوات الخبرة لـ :model عددًا صحيحًا',
+        'years_experience_min'     => 'يجب أن تكون سنوات الخبرة لـ :model على الأقل 0',
+        'is_active_boolean'        => 'يجب أن تكون حالة النشاط لـ :model صحيحة أو خاطئة',
+
+        // ── provider availability (Arabic) ──
+        'start_time_required' => 'وقت البداية مطلوب',
+        'start_time_date_format' => 'يجب أن يكون وقت البداية بالتنسيق H:i',
+        'end_time_required'      => 'وقت النهاية مطلوب',
+        'end_time_date_format'   => 'يجب أن يكون وقت النهاية بالتنسيق H:i',
+        'end_time_after'         => 'يجب أن يكون وقت النهاية بعد وقت البداية',
+        'day_of_week_integer'       => 'يجب أن يكون اليوم عددًا صحيحًا',
+        'day_of_week_between'       => 'يجب أن يكون اليوم بين 0 و 6',
+        'specific_date_date'       => 'يجب أن يكون التاريخ المحدد صحيحًا',
+        'specific_date_required_if'=> 'التاريخ المحدد مطلوب عندما لا تكون الفترة متكررة',
+        'day_of_week_required_if'  => 'اليوم مطلوب عندما تكون الفترة متكررة',
+        'is_recurring_boolean'     => 'يجب أن تكون علامة التكرار صحيحة أو خاطئة',
+        'no_provider_profile' => 'ليس لديك ملف مقدم خدمة',
+        'is_recurring_required' => 'حقل التكرار مطلوب',
     ],
 ];

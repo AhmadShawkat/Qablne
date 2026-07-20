@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\Auth\AuthController;
 use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\CompanyController;
 use App\Http\Controllers\Api\ProfileController;
+use App\Http\Controllers\Api\ProviderController;
 use App\Http\Controllers\Api\TagController;
 use App\Http\Controllers\Api\UserController;
 use Illuminate\Support\Facades\Route;
@@ -50,6 +51,20 @@ Route::middleware('auth:sanctum')->prefix('companies')->group(function () {
 Route::middleware('auth:sanctum')->prefix('profiles')->group(function () {
     Route::get('', [ProfileController::class, 'show']);
     Route::put('', [ProfileController::class, 'update']);
+});
+
+// ─── Provider (public) routes ───────────────────────────────────────
+Route::middleware('auth:sanctum')->prefix('providers')->group(function () {
+    Route::get('', [ProviderController::class, 'index']);
+    Route::get('{provider}', [ProviderController::class, 'show']);
+    Route::get('{provider}/availability', [ProviderController::class, 'availabilityIndex']);
+});
+
+// ─── Provider (own profile) routes ──────────────────────────────────
+Route::middleware('auth:sanctum')->prefix('provider')->group(function () {
+    Route::put('profile', [ProviderController::class, 'updateProfile']);
+    Route::post('availability', [ProviderController::class, 'availabilityStore']);
+    Route::delete('availability/{availability}', [ProviderController::class, 'availabilityDestroy']);
 });
 
 Route::middleware('auth:sanctum')->prefix('admin')->group(function () {

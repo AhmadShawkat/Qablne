@@ -37,5 +37,33 @@ return [
         'linkedin_url_max' => 'The :model LinkedIn URL may not be longer than :max characters',
         'github_url_url'   => 'The :model GitHub URL must be a valid URL',
         'github_url_max'   => 'The :model GitHub URL may not be longer than :max characters',
+
+        // ── provider profile ──
+        'hour_price_required' => 'The :model hour price is required',
+        'hour_price_numeric'  => 'The :model hour price must be a number',
+        'hour_price_min'      => 'The :model hour price must be at least 0',
+        'currency_required'   => 'The :model currency is required',
+        'currency_size'       => 'The :model currency must be exactly 3 characters',
+        'phone_number_required' => 'The :model phone number is required',
+        'phone_number_string'   => 'The :model phone number must be a string',
+        'phone_number_max'      => 'The :model phone number may not be longer than :max characters',
+        'years_experience_integer' => 'The :model years experience must be an integer',
+        'years_experience_min'     => 'The :model years experience must be at least 0',
+        'is_active_boolean'        => 'The :model active status must be true or false',
+
+        // ── provider availability ──
+        'start_time_required' => 'The start time is required',
+        'start_time_date_format' => 'The start time must be in the format H:i',
+        'end_time_required'      => 'The end time is required',
+        'end_time_date_format'   => 'The end time must be in the format H:i',
+        'end_time_after'         => 'The end time must be later than the start time',
+        'day_of_week_integer'       => 'The day of the week must be an integer',
+        'day_of_week_between'       => 'The day of the week must be between 0 and 6',
+        'specific_date_date'       => 'The specific date must be a valid date',
+        'specific_date_required_if'=> 'The specific date is required when the slot is not recurring',
+        'day_of_week_required_if'  => 'The day of the week is required when the slot is recurring',
+        'is_recurring_boolean'     => 'The recurring flag must be true or false',
+        'no_provider_profile' => 'You do not have a provider profile.',
+        'is_recurring_required' => 'The recurring flag is required',
     ],
 ];
