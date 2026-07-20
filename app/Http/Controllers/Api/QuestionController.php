@@ -47,13 +47,9 @@ class QuestionController extends Controller
         $question->load([
             'tags',
             'companies',
+            'testCases' => fn ($q) => $q->where('is_sample', true),
         ]);
 
-        //TODO
-        // Sample test cases are loaded only if the relationship exists
-        if (method_exists($question, 'testCases')) {
-            $question->load(['testCases' => fn ($q) => $q->where('is_sample', true)]);
-        }
 
         return $this->success($question);
     }

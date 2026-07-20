@@ -119,4 +119,10 @@ class Question extends Model
         return $query->where('difficulty', QuestionsDifficulty::Hard);
     }
 
+    public function testCases(): HasMany
+    {
+        return $this->hasMany(TestCase::class);
+    }
+
+
 }
