@@ -76,5 +76,12 @@ return [
         'difficulty_in'              => 'الصعوبة المحددة لـ :model غير صالحة',
         'tag_not_found'              => 'واحد أو أكثر من الوسوم غير موجودة',
         'company_not_found'          => 'واحد أو أكثر من الشركات غير موجودة',
+
+        // ── question_tag (Arabic) ──
+        'question_id_required'       => 'سؤال :model مطلوب',
+        'question_id_exists'         => 'السؤال المحدد لـ :model غير موجود',
+        'tag_id_required'            => 'وسم :model مطلوب',
+        'tag_id_exists'              => 'الوسم المحدد لـ :model غير موجود',
+        'tag_unique_for_question'    => 'هذا الوسم مرتبط بالفعل بالسؤال',
     ],
 ];

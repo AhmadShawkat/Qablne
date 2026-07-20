@@ -6,8 +6,9 @@ use App\Http\Controllers\Api\CompanyController;
 use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\ProviderController;
 use App\Http\Controllers\Api\QuestionController;
+use App\Http\Controllers\Api\QuestionTagController;
 use App\Http\Controllers\Api\TagController;
-use App\Http\Controllers\Api\TestCaseController; // added import
+use App\Http\Controllers\Api\TestCaseController;
 use App\Http\Controllers\Api\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -76,23 +77,32 @@ Route::middleware('auth:sanctum')->prefix('questions')->group(function () {
     Route::get('{question}', [QuestionController::class, 'show']);
 });
 
+// ─── Question Tags ──────────────────────────────────────────────────
+Route::middleware('auth:sanctum')->prefix('question-tags')->group(function () {
+    Route::get('', [QuestionTagController::class, 'index']);
+    Route::get('{questionTag}', [QuestionTagController::class, 'show']);
+    Route::post('', [QuestionTagController::class, 'store']);
+    Route::put('{questionTag}', [QuestionTagController::class, 'update']);
+    Route::delete('{questionTag}', [QuestionTagController::class, 'destroy']);
+});
+
 // ─── Admin routes ─────────────────────────────────────────────────
 Route::middleware('auth:sanctum')->prefix('admin')->group(function () {
     // Users
     Route::post('/users', [UserController::class, 'store']);
     Route::get('/users', [UserController::class, 'index']);
     Route::get('/users/{user}', [UserController::class, 'show']);
-    Route::put('/users/{user}', [UserController::class, 'update']);        // name/email only, any owner or admin
+    Route::put('/users/{user}', [UserController::class, 'update']);
     Route::delete('/users/{user}', [UserController::class, 'destroy']);
-    Route::put('/users/{user}/status', [UserController::class, 'updateStatus']); // admin only
-    Route::put('/users/{user}/role', [UserController::class, 'updateRole']);     // admin only
+    Route::put('/users/{user}/status', [UserController::class, 'updateStatus']);
+    Route::put('/users/{user}/role', [UserController::class, 'updateRole']);
 
     // Questions (admin only)
     Route::post('/questions', [QuestionController::class, 'store']);
     Route::put('/questions/{question}', [QuestionController::class, 'update']);
     Route::delete('/questions/{question}', [QuestionController::class, 'destroy']);
 
-    // Test cases (admin only) — new routes added
+    // Test cases (admin only)
     Route::post('/questions/{question}/test-cases', [TestCaseController::class, 'store']);
     Route::delete('/test-cases/{test_case}', [TestCaseController::class, 'destroy']);
 });
