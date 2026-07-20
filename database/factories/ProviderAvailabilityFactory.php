@@ -12,13 +12,16 @@ class ProviderAvailabilityFactory extends Factory
 
     public function definition(): array
     {
+        $start = $this->faker->dateTimeBetween('06:00', '14:00');
+        $end   = (clone $start)->modify('+' . $this->faker->numberBetween(1, 6) . ' hours');
+
         return [
             'provider_id'    => Provider::factory(),
             'is_recurring'   => true,
             'day_of_week'    => $this->faker->numberBetween(0, 6),
             'specific_date'  => null,
-            'start_time'     => $this->faker->time('H:i'),
-            'end_time'       => $this->faker->time('H:i'),
+            'start_time'     => $start->format('H:i:s'),
+            'end_time'       => $end->format('H:i:s'),
         ];
     }
 
