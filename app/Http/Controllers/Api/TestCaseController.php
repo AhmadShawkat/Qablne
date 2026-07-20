@@ -7,10 +7,13 @@ use App\Http\Requests\CreateTestCaseRequest;
 use App\Models\TestCase;
 use App\Models\Question;
 use App\Services\TestCaseService;
+use App\Traits\ApiResponse;
 use Illuminate\Http\JsonResponse;
 
 class TestCaseController extends Controller
 {
+    use ApiResponse;
+
     public function __construct(protected TestCaseService $testCaseService)
     {
     }
@@ -27,7 +30,10 @@ class TestCaseController extends Controller
 
         $testCase = $this->testCaseService->create($data);
 
-        return $this->created($testCase);
+        return $this->created(
+            $testCase,
+            trans('messages.created', ['model' => trans('models.test_case')])
+        );
     }
 
     /**
@@ -39,6 +45,8 @@ class TestCaseController extends Controller
 
         $this->testCaseService->delete($testCase);
 
-        return $this->noContent();
+        return $this->noContent(
+            trans('messages.deleted', ['model' => trans('models.test_case')])
+        );
     }
 }
