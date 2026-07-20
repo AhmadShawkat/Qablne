@@ -10,4 +10,5 @@ return [
     'provider_availability' => 'Availability slot',
     'question' => 'Question',
     'test_case' => 'Test case',
+    'question_tag' => 'Question Tag',
 ];

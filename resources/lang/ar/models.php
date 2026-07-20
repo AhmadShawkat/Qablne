@@ -10,4 +10,5 @@ return [
     'provider_availability' => 'الموعد المتاح',
     'question' => 'سؤال',
     'test_case' => 'حالة اختبار',
+    'question_tag' => 'ارتباط السؤال بالوسم',
 ];

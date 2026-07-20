@@ -76,5 +76,12 @@ return [
         'difficulty_in'              => 'The selected :model difficulty is invalid',
         'tag_not_found'              => 'One or more tags do not exist',
         'company_not_found'          => 'One or more companies do not exist',
+
+        // ── question_tag ──
+        'question_id_required'       => 'The :model question is required',
+        'question_id_exists'         => 'The selected :model question does not exist',
+        'tag_id_required'            => 'The :model tag is required',
+        'tag_id_exists'              => 'The selected :model tag does not exist',
+        'tag_unique_for_question'    => 'This :model tag is already linked to the question',
     ],
 ];
