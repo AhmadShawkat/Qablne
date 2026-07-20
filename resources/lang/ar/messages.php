@@ -96,5 +96,16 @@ return [
         'tag_id_required'            => 'وسم :model مطلوب',
         'tag_id_exists'              => 'الوسم المحدد لـ :model غير موجود',
         'tag_unique_for_question'    => 'هذا الوسم مرتبط بالفعل بالسؤال',
+
+        // ── user_solved_question (Arabic) ──
+        'user_id_required'         => 'حقل المستخدم مطلوب.',
+        'user_id_exists'           => 'المستخدم المحدد غير موجود.',
+        'user_id_integer'          => 'يجب أن يكون المستخدم رقماً صحيحاً.',
+        'question_id_required'     => 'حقل السؤال مطلوب.',
+        'question_id_exists'       => 'السؤال المحدد غير موجود.',
+        'question_id_integer'      => 'يجب أن يكون السؤال رقماً صحيحاً.',
+        'question_id_unique'       => 'تم حل هذا السؤال بالفعل بواسطة هذا المستخدم.',
+        'submission_id_exists'     => 'الإرسال المحدد غير موجود.',
+        'submission_id_integer'    => 'يجب أن يكون الإرسال رقماً صحيحاً.',
     ],
 ];

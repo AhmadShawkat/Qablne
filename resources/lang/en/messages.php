@@ -96,5 +96,16 @@ return [
         'tag_id_required'            => 'The :model tag is required',
         'tag_id_exists'              => 'The selected :model tag does not exist',
         'tag_unique_for_question'    => 'This :model tag is already linked to the question',
+
+        // ── user_solved_question ──
+        'user_id_required'         => 'The user field is required.',
+        'user_id_exists'           => 'The selected user does not exist.',
+        'user_id_integer'          => 'The user must be an integer.',
+        'question_id_required'     => 'The question field is required.',
+        'question_id_exists'       => 'The selected question does not exist.',
+        'question_id_integer'      => 'The question must be an integer.',
+        'question_id_unique'       => 'This question has already been solved by this user.',
+        'submission_id_exists'     => 'The selected submission does not exist.',
+        'submission_id_integer'    => 'The submission must be an integer.',
     ],
 ];
