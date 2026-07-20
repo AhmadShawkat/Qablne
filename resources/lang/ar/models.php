@@ -9,4 +9,5 @@ return [
     'provider' => 'مقدم الخدمة',
     'provider_availability' => 'الموعد المتاح',
     'question' => 'سؤال',
+    'test_case' => 'حالة اختبار',
 ];

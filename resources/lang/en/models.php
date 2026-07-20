@@ -9,4 +9,5 @@ return [
     'provider' => 'Provider',
     'provider_availability' => 'Availability slot',
     'question' => 'Question',
+    'test_case' => 'Test case',
 ];
