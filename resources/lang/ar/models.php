@@ -8,4 +8,5 @@ return [
     'profile' => 'الملف الشخصي',
     'provider' => 'مقدم الخدمة',
     'provider_availability' => 'الموعد المتاح',
+    'question' => 'سؤال',
 ];

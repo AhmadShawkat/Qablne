@@ -4,21 +4,37 @@ namespace App\Models;
 
 use App\Enums\QuestionsDifficulty;
 use App\Enums\QuestionsType;
-use Illuminate\Database\Eloquent\Attributes\Fillable;
+use App\Traits\Filterable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['title','question_type','difficulty','time_limit_ms','memory_limit_mb'])]
+
 class Question extends Model
 {
 
+    use HasFactory, Filterable;
+
+    protected $fillable = [
+        'title',
+        'question_type',
+        'statement',
+        'allowed_languages',
+        'driver_code',
+        'schema_sql',
+        'time_limit_ms',
+        'memory_limit_mb',
+        'difficulty',
+        'created_by',
+    ];
     protected $casts =
     [
 
         'difficulty'=>QuestionsDifficulty::class,
         'question_type'=>QuestionsType::class,
+        'allowed_languages' => 'array',
     ];
 
     public function creator(): BelongsTo
@@ -102,5 +118,11 @@ class Question extends Model
     {
         return $query->where('difficulty', QuestionsDifficulty::Hard);
     }
+
+    public function testCases(): HasMany
+    {
+        return $this->hasMany(TestCase::class);
+    }
+
 
 }

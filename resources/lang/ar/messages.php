@@ -65,5 +65,16 @@ return [
         'is_recurring_boolean'     => 'يجب أن تكون علامة التكرار صحيحة أو خاطئة',
         'no_provider_profile' => 'ليس لديك ملف مقدم خدمة',
         'is_recurring_required' => 'حقل التكرار مطلوب',
+
+        // ── question ──
+        'title_required'             => 'عنوان :model مطلوب',
+        'title_unique'               => 'يوجد :model بهذا العنوان مسبقًا',
+        'question_type_required'     => 'نوع :model مطلوب',
+        'question_type_in'           => 'نوع :model المحدد غير صالح',
+        'statement_required'         => 'بيان :model مطلوب',
+        'difficulty_required'        => 'صعوبة :model مطلوبة',
+        'difficulty_in'              => 'الصعوبة المحددة لـ :model غير صالحة',
+        'tag_not_found'              => 'واحد أو أكثر من الوسوم غير موجودة',
+        'company_not_found'          => 'واحد أو أكثر من الشركات غير موجودة',
     ],
 ];
