@@ -1,9 +1,11 @@
 <?php
 
 return [
-    'category' => 'التصنيف',
+    'category' => 'الفئة',
     'tag' => 'الوسم',
     'company' => 'الشركة',
     'user' => 'المستخدم',
     'profile' => 'الملف الشخصي',
+    'provider' => 'مقدم الخدمة',
+    'provider_availability' => 'الموعد المتاح',
 ];

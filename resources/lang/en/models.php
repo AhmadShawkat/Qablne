@@ -6,4 +6,6 @@ return [
     'company' => 'Company',
     'user' => 'User',
     'profile' => 'Profile',
+    'provider' => 'Provider',
+    'provider_availability' => 'Availability slot',
 ];

@@ -2,18 +2,22 @@
 
 namespace App\Models;
 
+use App\Traits\Filterable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 #[Fillable(['provider_id', 'is_recurring', 'day_of_week', 'specific_date', 'start_time', 'end_time'])]
 class ProviderAvailability extends Model
 {
+
+    use HasFactory,Filterable;
+
     protected $casts = [
         'is_recurring' => 'boolean',
-        'start_time' => 'time',
-        'end_time' => 'time',
-        'specific_date' => 'date',
+        'day_of_week'   => 'integer',
+        'specific_date' => 'date:Y-m-d',
     ];
 
     public function provider(): BelongsTo
