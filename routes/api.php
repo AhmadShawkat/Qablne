@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\CompanyController;
 use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\ProviderController;
+use App\Http\Controllers\Api\QuestionController;
 use App\Http\Controllers\Api\TagController;
 use App\Http\Controllers\Api\UserController;
 use Illuminate\Support\Facades\Route;
@@ -67,7 +68,16 @@ Route::middleware('auth:sanctum')->prefix('provider')->group(function () {
     Route::delete('availability/{availability}', [ProviderController::class, 'availabilityDestroy']);
 });
 
+// ─── Questions (public / authenticated) ────────────────────────────
+Route::middleware('auth:sanctum')->prefix('questions')->group(function () {
+    Route::get('', [QuestionController::class, 'index']);
+    Route::get('solved', [QuestionController::class, 'solved']);
+    Route::get('{question}', [QuestionController::class, 'show']);
+});
+
+// ─── Admin routes ─────────────────────────────────────────────────
 Route::middleware('auth:sanctum')->prefix('admin')->group(function () {
+    // Users
     Route::post('/users', [UserController::class, 'store']);
     Route::get('/users', [UserController::class, 'index']);
     Route::get('/users/{user}', [UserController::class, 'show']);
@@ -75,4 +85,9 @@ Route::middleware('auth:sanctum')->prefix('admin')->group(function () {
     Route::delete('/users/{user}', [UserController::class, 'destroy']);
     Route::put('/users/{user}/status', [UserController::class, 'updateStatus']); // admin only
     Route::put('/users/{user}/role', [UserController::class, 'updateRole']);     // admin only
+
+    // Questions (admin only)
+    Route::post('/questions', [QuestionController::class, 'store']);
+    Route::put('/questions/{question}', [QuestionController::class, 'update']);
+    Route::delete('/questions/{question}', [QuestionController::class, 'destroy']);
 });

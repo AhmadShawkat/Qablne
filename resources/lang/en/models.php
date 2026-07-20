@@ -8,4 +8,5 @@ return [
     'profile' => 'Profile',
     'provider' => 'Provider',
     'provider_availability' => 'Availability slot',
+    'question' => 'Question',
 ];

@@ -65,5 +65,16 @@ return [
         'is_recurring_boolean'     => 'The recurring flag must be true or false',
         'no_provider_profile' => 'You do not have a provider profile.',
         'is_recurring_required' => 'The recurring flag is required',
+
+        // ── question ──
+        'title_required'             => 'The :model title is required',
+        'title_unique'               => 'A :model with this title already exists',
+        'question_type_required'     => 'The :model type is required',
+        'question_type_in'           => 'The selected :model type is invalid',
+        'statement_required'         => 'The :model statement is required',
+        'difficulty_required'        => 'The :model difficulty is required',
+        'difficulty_in'              => 'The selected :model difficulty is invalid',
+        'tag_not_found'              => 'One or more tags do not exist',
+        'company_not_found'          => 'One or more companies do not exist',
     ],
 ];
