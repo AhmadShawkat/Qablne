@@ -14,4 +14,5 @@ return [
     'company_question' => 'أسئلة الشركة',
     'user_solved_question' => 'سؤال تم حله من قبل المستخدم',
     'submission' => 'إرسال',
+    'appointment'=>'الموعد'
 ];
