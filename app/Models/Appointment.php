@@ -3,19 +3,25 @@
 namespace App\Models;
 
 use App\Enums\AppointmentStatus;
-use Illuminate\Database\Eloquent\Attributes\Fillable;
+use App\Traits\Filterable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['provider_id', 'student_id', 'date', 'start_time', 'end_time', 'status', 'meeting_link', 'notes', 'price_at_booking', 'currency', 'payment_confirmed', 'cancelled_by', 'cancellation_note'])]
 class Appointment extends Model
 {
+    use HasFactory, Filterable;
+
+    protected $fillable = [
+        'provider_id', 'student_id', 'date', 'start_time', 'end_time',
+        'status', 'meeting_link', 'notes', 'price_at_booking', 'currency',
+        'payment_confirmed', 'cancelled_by', 'cancellation_note',
+    ];
+
     protected $casts = [
-        'date' => 'date',
-        'start_time' => 'time',
-        'end_time' => 'time',
-        'status' => AppointmentStatus::class,
-        'price_at_booking' => 'float',
+        'date'              => 'date',
+        'status'            => AppointmentStatus::class,
+        'price_at_booking'  => 'decimal:2',
         'payment_confirmed' => 'boolean',
     ];
 
@@ -36,7 +42,9 @@ class Appointment extends Model
 
     public function getDurationMinutes(): int
     {
-        return $this->start_time->diffInMinutes($this->end_time);
+        $start = \Carbon\Carbon::parse($this->start_time);
+        $end   = \Carbon\Carbon::parse($this->end_time);
+        return $start->diffInMinutes($end);
     }
 
     public function getDurationHours(): float
@@ -46,7 +54,7 @@ class Appointment extends Model
 
     public function getTotalCost(): float
     {
-        return $this->price_at_booking * $this->getDurationHours();
+        return (float) $this->price_at_booking * $this->getDurationHours();
     }
 
     public function getFormattedTotalCost(): string
@@ -96,36 +104,5 @@ class Appointment extends Model
     {
         return $query->where('status', AppointmentStatus::Completed)
             ->where('payment_confirmed', false);
-    }
-
-    public function confirm($meetingLink): self
-    {
-        $this->status = AppointmentStatus::Confirmed;
-        $this->meeting_link = $meetingLink;
-        $this->save();
-        return $this;
-    }
-
-    public function complete(): self
-    {
-        $this->status = AppointmentStatus::Completed;
-        $this->save();
-        return $this;
-    }
-
-    public function cancel($cancelledBy, $note = null): self
-    {
-        $this->status = AppointmentStatus::Cancelled;
-        $this->cancelled_by = $cancelledBy;
-        $this->cancellation_note = $note;
-        $this->save();
-        return $this;
-    }
-
-    public function confirmPayment(): self
-    {
-        $this->payment_confirmed = true;
-        $this->save();
-        return $this;
     }
 }

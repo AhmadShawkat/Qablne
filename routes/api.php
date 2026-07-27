@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\Auth\AuthController;
+use App\Http\Controllers\Api\AppointmentController;
 use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\CompanyController;
 use App\Http\Controllers\Api\CompanyQuestionController;
@@ -137,4 +138,15 @@ Route::middleware('auth:sanctum')->prefix('submissions')->group(function () {
 Route::middleware('auth:sanctum')->prefix('questions/{question}/submissions')->group(function () {
     Route::get('', [SubmissionController::class, 'index']);
     Route::post('', [SubmissionController::class, 'store']);
+});
+
+// ─── Appointments ─────────────────────────────────────────────────
+Route::middleware('auth:sanctum')->prefix('appointments')->group(function () {
+    Route::get('', [AppointmentController::class, 'index']);
+    Route::get('{appointment}', [AppointmentController::class, 'show']);
+    Route::post('', [AppointmentController::class, 'store']);
+    Route::put('{appointment}/confirm', [AppointmentController::class, 'confirm']);
+    Route::put('{appointment}/cancel', [AppointmentController::class, 'cancel']);
+    Route::put('{appointment}/complete', [AppointmentController::class, 'complete']);
+    Route::put('{appointment}/payment', [AppointmentController::class, 'payment']);
 });

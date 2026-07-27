@@ -14,4 +14,5 @@ return [
     'company_question' => 'Company Question',
     'user_solved_question' => 'User Solved Question',
     'submission' => 'Submission',
+    'appointment' => 'Appointment',
 ];
