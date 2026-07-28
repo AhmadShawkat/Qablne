@@ -14,6 +14,14 @@ class Company extends Model
 
     use HasFactory,Filterable;
 
+    protected array $filterable = [
+        'name',
+    ];
+
+    protected array $searchable = [
+        'name',
+    ];
+
     public function questions(): BelongsToMany
     {
         return $this->belongsToMany(Question::class);

@@ -4,11 +4,13 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\CreateCompanyRequest;
+use App\Http\Requests\ListCompaniesRequest;
 use App\Http\Requests\UpdateCompanyRequest;
+use App\Http\Resources\CompanySummaryResource;
 use App\Models\Company;
 use App\Services\CompanyService;
 use App\Traits\HasPagination;
-use Illuminate\Http\Request;
+use Illuminate\Http\JsonResponse;
 
 class CompanyController extends Controller
 {
@@ -21,21 +23,24 @@ class CompanyController extends Controller
         $this->companyService = $companyService;
     }
 
-    public function index(Request $request)
+    public function index(ListCompaniesRequest $request): JsonResponse
     {
         $this->authorize('viewAny', Company::class);
 
-        try {
-            $companies = $this->companyService->getAll(
-                $request->only(['search', 'name', 'sort_by', 'sort_dir']),
-                $this->perPage($request)
-            );
+        $companies = $this->companyService->getAll(
+            $request->validated(),
+            $this->perPage($request)
+        );
 
-            return $this->success($companies, trans('messages.list_retrieved', ['model' => trans('models.company')]));
-        } catch (\Exception $e) {
-            logger($e->getMessage());
-            return $this->error($e->getMessage(), 500);
-        }
+        $companies->through(
+            fn (Company $company) => CompanySummaryResource::make($company)
+                ->resolve($request)
+        );
+
+        return $this->success(
+            $companies,
+            trans('messages.list_retrieved', ['model' => trans('models.company')])
+        );
     }
 
     public function create()

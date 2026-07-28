@@ -15,6 +15,14 @@ class Tag extends Model
     use Filterable;
     use HasFactory;
 
+    protected array $filterable = [
+        'name',
+    ];
+
+    protected array $searchable = [
+        'name',
+    ];
+
     public function questions(): BelongsToMany
     {
         return $this->belongsToMany(Question::class);

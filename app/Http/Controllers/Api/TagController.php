@@ -4,11 +4,13 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\CreateTagRequest;
+use App\Http\Requests\ListTagsRequest;
 use App\Http\Requests\UpdateTagRequest;
+use App\Http\Resources\TagSummaryResource;
 use App\Models\Tag;
 use App\Services\TagService;
 use App\Traits\HasPagination;
-use Illuminate\Http\Request;
+use Illuminate\Http\JsonResponse;
 
 class TagController extends Controller
 {
@@ -21,21 +23,24 @@ class TagController extends Controller
         $this->tagService = $tagService;
     }
 
-    public function index(Request $request)
+    public function index(ListTagsRequest $request): JsonResponse
     {
         $this->authorize('viewAny', Tag::class);
 
-        try {
-            $tags = $this->tagService->getAll(
-                $request->only(['search', 'name', 'sort_by', 'sort_dir']),
-                $this->perPage($request)
-            );
+        $tags = $this->tagService->getAll(
+            $request->validated(),
+            $this->perPage($request)
+        );
 
-            return $this->success($tags, trans('messages.list_retrieved', ['model' => trans('models.tag')]));
-        } catch (\Exception $e) {
-            logger($e->getMessage());
-            return $this->error($e->getMessage(), 500);
-        }
+        $tags->through(
+            fn (Tag $tag) => TagSummaryResource::make($tag)
+                ->resolve($request)
+        );
+
+        return $this->success(
+            $tags,
+            trans('messages.list_retrieved', ['model' => trans('models.tag')])
+        );
     }
 
     public function create()

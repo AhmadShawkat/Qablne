@@ -4,29 +4,18 @@ namespace App\Http\Requests;
 
 use App\Enums\QuestionsDifficulty;
 use App\Enums\QuestionsType;
-use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-class ListQuestionsRequest extends FormRequest
+class ListQuestionsRequest extends PaginatedListRequest
 {
-    public function authorize(): bool
+    protected function modelTranslationKey(): string
     {
-        return true;
-    }
-
-    protected function prepareForValidation(): void
-    {
-        $search = $this->query('search');
-
-        if (is_string($search)) {
-            $this->merge(['search' => trim($search)]);
-        }
+        return 'question';
     }
 
     public function rules(): array
     {
-        return [
-            'search' => ['sometimes', 'nullable', 'string'],
+        return array_merge($this->paginatedListRules(), [
             'difficulty' => [
                 'sometimes',
                 'string',
@@ -39,17 +28,12 @@ class ListQuestionsRequest extends FormRequest
             ],
             'tag' => ['sometimes', 'integer', 'min:1', 'exists:tags,id'],
             'company' => ['sometimes', 'integer', 'min:1', 'exists:companies,id'],
-            'page' => ['sometimes', 'integer', 'min:1'],
-            'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
-        ];
+        ]);
     }
 
     public function messages(): array
     {
-        return [
-            'search.string' => trans('messages.validation.question_search_string', [
-                'model' => trans('models.question'),
-            ]),
+        return array_merge($this->paginatedListMessages(), [
             'difficulty.string' => trans('messages.validation.question_difficulty_string', [
                 'model' => trans('models.question'),
             ]),
@@ -80,21 +64,6 @@ class ListQuestionsRequest extends FormRequest
             'company.exists' => trans('messages.validation.question_company_exists', [
                 'model' => trans('models.question'),
             ]),
-            'page.integer' => trans('messages.validation.page_integer', [
-                'model' => trans('models.question'),
-            ]),
-            'page.min' => trans('messages.validation.page_min', [
-                'model' => trans('models.question'),
-            ]),
-            'per_page.integer' => trans('messages.validation.per_page_integer', [
-                'model' => trans('models.question'),
-            ]),
-            'per_page.min' => trans('messages.validation.per_page_min', [
-                'model' => trans('models.question'),
-            ]),
-            'per_page.max' => trans('messages.validation.per_page_max', [
-                'model' => trans('models.question'),
-            ]),
-        ];
+        ]);
     }
 }
