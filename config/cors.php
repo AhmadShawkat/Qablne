@@ -8,7 +8,7 @@ return [
 
     'allowed_origins' => [
         'http://localhost:5173',  // React Vite dev server
-        'http://techhire.test',   // Herd local domain (if serving React here)
+        'http://qablne.test:5173',
     ],
 
     'allowed_origins_patterns' => [],
