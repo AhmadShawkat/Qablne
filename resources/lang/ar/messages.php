@@ -70,6 +70,21 @@ return [
         'no_provider_profile' => 'ليس لديك ملف مقدم خدمة',
         'is_recurring_required' => 'حقل التكرار مطلوب',
 
+        // ── question library ──
+        'question_search_string'     => 'يجب أن يكون بحث :model نصاً.',
+        'question_difficulty_string' => 'يجب أن تكون صعوبة :model نصاً.',
+        'question_type_string'       => 'يجب أن يكون نوع :model نصاً.',
+        'question_tag_integer'       => 'يجب أن يكون معرّف وسم :model عدداً صحيحاً.',
+        'question_tag_min'           => 'يجب أن يكون معرّف وسم :model عدداً صحيحاً موجباً.',
+        'question_tag_exists'        => 'وسم :model المحدد غير موجود.',
+        'question_company_integer'   => 'يجب أن يكون معرّف شركة :model عدداً صحيحاً.',
+        'question_company_min'       => 'يجب أن يكون معرّف شركة :model عدداً صحيحاً موجباً.',
+        'question_company_exists'    => 'شركة :model المحددة غير موجودة.',
+        'page_integer'               => 'يجب أن تكون صفحة :model عدداً صحيحاً.',
+        'page_min'                   => 'يجب أن تكون صفحة :model عدداً صحيحاً موجباً.',
+        'per_page_integer'           => 'يجب أن يكون عدد عناصر :model في الصفحة عدداً صحيحاً.',
+        'per_page_min'               => 'يجب أن يكون عدد عناصر :model في الصفحة عدداً صحيحاً موجباً.',
+        'per_page_max'               => 'يجب ألا يزيد عدد عناصر :model في الصفحة عن 100.',
         // ── question ──
         'title_required'             => 'عنوان :model مطلوب',
         'title_unique'               => 'يوجد :model بهذا العنوان مسبقًا',
@@ -91,8 +106,6 @@ return [
         'company_question_already_exists'=> 'هذا الرابط لـ :model موجود مسبقًا',
 
         // ── question_tag (Arabic) ──
-        'question_id_required'       => 'سؤال :model مطلوب',
-        'question_id_exists'         => 'السؤال المحدد لـ :model غير موجود',
         'tag_id_required'            => 'وسم :model مطلوب',
         'tag_id_exists'              => 'الوسم المحدد لـ :model غير موجود',
         'tag_unique_for_question'    => 'هذا الوسم مرتبط بالفعل بالسؤال',
@@ -101,9 +114,6 @@ return [
         'user_id_required'         => 'حقل المستخدم مطلوب.',
         'user_id_exists'           => 'المستخدم المحدد غير موجود.',
         'user_id_integer'          => 'يجب أن يكون المستخدم رقماً صحيحاً.',
-        'question_id_required'     => 'حقل السؤال مطلوب.',
-        'question_id_exists'       => 'السؤال المحدد غير موجود.',
-        'question_id_integer'      => 'يجب أن يكون السؤال رقماً صحيحاً.',
         'question_id_unique'       => 'تم حل هذا السؤال بالفعل بواسطة هذا المستخدم.',
         'submission_id_exists'     => 'الإرسال المحدد غير موجود.',
         'submission_id_integer'    => 'يجب أن يكون الإرسال رقماً صحيحاً.',
