@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\CreateQuestionRequest;
+use App\Http\Requests\ListQuestionsRequest;
 use App\Http\Requests\UpdateQuestionRequest;
+use App\Http\Resources\QuestionSummaryResource;
 use App\Models\Question;
 use App\Services\QuestionService;
 
@@ -23,16 +25,20 @@ class QuestionController extends Controller
     /**
      * GET /api/questions
      */
-    public function index(Request $request): JsonResponse
+    public function index(ListQuestionsRequest $request): JsonResponse
     {
         $this->authorize('viewAny', Question::class);
 
-        $filters = $request->only([
-            'tag', 'difficulty', 'company', 'type',
-            'search', 'sort_by', 'sort_dir',
-        ]);
+        $questions = $this->service->getLibrary(
+            $request->validated(),
+            (int) $request->user()->getKey(),
+            $this->perPage($request)
+        );
 
-        $questions = $this->service->getAll($filters, $this->perPage($request));
+        $questions->through(
+            fn (Question $question) => QuestionSummaryResource::make($question)
+                ->resolve($request)
+        );
 
         return $this->success(
             $questions,

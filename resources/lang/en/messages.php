@@ -70,6 +70,21 @@ return [
         'no_provider_profile' => 'You do not have a provider profile.',
         'is_recurring_required' => 'The recurring flag is required',
 
+        // ── question library ──
+        'question_search_string'     => 'The :model search must be a string.',
+        'question_difficulty_string' => 'The :model difficulty must be a string.',
+        'question_type_string'       => 'The :model type must be a string.',
+        'question_tag_integer'       => 'The :model tag ID must be an integer.',
+        'question_tag_min'           => 'The :model tag ID must be a positive integer.',
+        'question_tag_exists'        => 'The selected :model tag does not exist.',
+        'question_company_integer'   => 'The :model company ID must be an integer.',
+        'question_company_min'       => 'The :model company ID must be a positive integer.',
+        'question_company_exists'    => 'The selected :model company does not exist.',
+        'page_integer'               => 'The :model page must be an integer.',
+        'page_min'                   => 'The :model page must be a positive integer.',
+        'per_page_integer'           => 'The :model per page value must be an integer.',
+        'per_page_min'               => 'The :model per page value must be a positive integer.',
+        'per_page_max'               => 'The :model per page value may not be greater than 100.',
         // ── question ──
         'title_required'             => 'The :model title is required',
         'title_unique'               => 'A :model with this title already exists',
@@ -91,8 +106,6 @@ return [
         'company_question_already_exists'=> 'This :model combination already exists',
 
         // ── question_tag ──
-        'question_id_required'       => 'The :model question is required',
-        'question_id_exists'         => 'The selected :model question does not exist',
         'tag_id_required'            => 'The :model tag is required',
         'tag_id_exists'              => 'The selected :model tag does not exist',
         'tag_unique_for_question'    => 'This :model tag is already linked to the question',
@@ -101,9 +114,6 @@ return [
         'user_id_required'         => 'The user field is required.',
         'user_id_exists'           => 'The selected user does not exist.',
         'user_id_integer'          => 'The user must be an integer.',
-        'question_id_required'     => 'The question field is required.',
-        'question_id_exists'       => 'The selected question does not exist.',
-        'question_id_integer'      => 'The question must be an integer.',
         'question_id_unique'       => 'This question has already been solved by this user.',
         'submission_id_exists'     => 'The selected submission does not exist.',
         'submission_id_integer'    => 'The submission must be an integer.',

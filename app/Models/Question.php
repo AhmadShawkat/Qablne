@@ -17,6 +17,16 @@ class Question extends Model
 
     use HasFactory, Filterable;
 
+    protected array $filterable = [
+        'difficulty',
+        'question_type',
+    ];
+
+    protected array $searchable = [
+        'title',
+        'statement',
+    ];
+
     protected $fillable = [
         'title',
         'question_type',
