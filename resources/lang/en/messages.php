@@ -71,7 +71,11 @@ return [
         'is_recurring_required' => 'The recurring flag is required',
 
         // ── question library ──
-        'question_search_string'     => 'The :model search must be a string.',
+        'search_string'              => 'The :model search must be a string.',
+        'sort_by_string'             => 'The :model sort field must be a string.',
+        'sort_by_in'                 => 'The selected :model sort field is invalid.',
+        'sort_dir_string'            => 'The :model sort direction must be a string.',
+        'sort_dir_in'                => 'The selected :model sort direction is invalid.',
         'question_difficulty_string' => 'The :model difficulty must be a string.',
         'question_type_string'       => 'The :model type must be a string.',
         'question_tag_integer'       => 'The :model tag ID must be an integer.',

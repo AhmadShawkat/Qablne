@@ -71,7 +71,11 @@ return [
         'is_recurring_required' => 'حقل التكرار مطلوب',
 
         // ── question library ──
-        'question_search_string'     => 'يجب أن يكون بحث :model نصاً.',
+        'search_string'              => 'يجب أن يكون بحث :model نصاً.',
+        'sort_by_string'             => 'يجب أن يكون حقل ترتيب :model نصاً.',
+        'sort_by_in'                 => 'حقل ترتيب :model المحدد غير صالح.',
+        'sort_dir_string'            => 'يجب أن يكون اتجاه ترتيب :model نصاً.',
+        'sort_dir_in'                => 'اتجاه ترتيب :model المحدد غير صالح.',
         'question_difficulty_string' => 'يجب أن تكون صعوبة :model نصاً.',
         'question_type_string'       => 'يجب أن يكون نوع :model نصاً.',
         'question_tag_integer'       => 'يجب أن يكون معرّف وسم :model عدداً صحيحاً.',
