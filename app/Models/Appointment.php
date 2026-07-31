@@ -4,24 +4,28 @@ namespace App\Models;
 
 use App\Enums\AppointmentStatus;
 use App\Traits\Filterable;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Appointment extends Model
 {
-    use HasFactory, Filterable;
+    use Filterable, HasFactory;
 
     protected $fillable = [
         'provider_id', 'student_id', 'date', 'start_time', 'end_time',
-        'status', 'meeting_link', 'notes', 'price_at_booking', 'currency',
+        'starts_at', 'ends_at', 'status', 'meeting_link', 'notes',
+        'price_at_booking', 'currency',
         'payment_confirmed', 'cancelled_by', 'cancellation_note',
     ];
 
     protected $casts = [
-        'date'              => 'date',
-        'status'            => AppointmentStatus::class,
-        'price_at_booking'  => 'decimal:2',
+        'date' => 'date',
+        'starts_at' => 'immutable_datetime',
+        'ends_at' => 'immutable_datetime',
+        'status' => AppointmentStatus::class,
+        'price_at_booking' => 'decimal:2',
         'payment_confirmed' => 'boolean',
     ];
 
@@ -42,8 +46,13 @@ class Appointment extends Model
 
     public function getDurationMinutes(): int
     {
-        $start = \Carbon\Carbon::parse($this->start_time);
-        $end   = \Carbon\Carbon::parse($this->end_time);
+        if ($this->starts_at && $this->ends_at) {
+            return (int) $this->starts_at->diffInMinutes($this->ends_at);
+        }
+
+        $start = CarbonImmutable::parse($this->start_time);
+        $end = CarbonImmutable::parse($this->end_time);
+
         return $start->diffInMinutes($end);
     }
 
@@ -59,7 +68,7 @@ class Appointment extends Model
 
     public function getFormattedTotalCost(): string
     {
-        return $this->currency . ' ' . number_format($this->getTotalCost(), 2);
+        return $this->currency.' '.number_format($this->getTotalCost(), 2);
     }
 
     public function scopeByProvider($query, $providerId)

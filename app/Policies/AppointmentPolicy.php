@@ -24,28 +24,40 @@ class AppointmentPolicy
 
     public function confirm(User $user, Appointment $appointment): bool
     {
-        return $user->isProvider() && $user->provider->id === $appointment->provider_id;
+        return $this->isOwningProvider($user, $appointment);
     }
 
     public function cancel(User $user, Appointment $appointment): bool
     {
-        return $this->owns($user, $appointment);
+        return $appointment->student_id === $user->id
+            || $this->isOwningProvider($user, $appointment);
     }
 
     public function complete(User $user, Appointment $appointment): bool
     {
-        return $user->isProvider() && $user->provider->id === $appointment->provider_id;
+        return $this->isOwningProvider($user, $appointment);
     }
 
     public function payment(User $user, Appointment $appointment): bool
     {
-        return $user->isProvider() && $user->provider->id === $appointment->provider_id;
+        return $this->isOwningProvider($user, $appointment);
+    }
+
+    public function noShow(User $user, Appointment $appointment): bool
+    {
+        return $this->isOwningProvider($user, $appointment);
     }
 
     protected function owns(User $user, Appointment $appointment): bool
     {
         return $user->isAdmin()
             || $appointment->student_id === $user->id
-            || ($user->isProvider() && $user->provider->id === $appointment->provider_id);
+            || $this->isOwningProvider($user, $appointment);
+    }
+
+    protected function isOwningProvider(User $user, Appointment $appointment): bool
+    {
+        return $user->isProvider()
+            && $user->provider?->id === $appointment->provider_id;
     }
 }

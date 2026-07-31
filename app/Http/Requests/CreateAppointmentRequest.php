@@ -14,28 +14,31 @@ class CreateAppointmentRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'provider_id' => ['required', 'exists:providers,id'],
-            'date'        => ['required', 'date'],
-            'start_time'  => ['required', 'date_format:H:i'],
-            'end_time'    => ['required', 'date_format:H:i', 'after:start_time'],
-            'notes'       => ['nullable', 'string', 'max:1000'],
+            'provider_id' => ['required', 'integer', 'exists:providers,id'],
+            'starts_at' => [
+                'required',
+                'string',
+                'date',
+                'regex:/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:Z|[+-]\d{2}:\d{2})$/',
+            ],
+            'notes' => ['nullable', 'string', 'max:1000'],
         ];
     }
 
     public function messages(): array
     {
         $model = trans('models.appointment');
+
         return [
-            'provider_id.required' => trans('messages.validation.provider_id_required', ['model' => $model]),
-            'provider_id.exists'   => trans('messages.validation.provider_id_exists', ['model' => $model]),
-            'date.required'        => trans('messages.validation.date_required', ['model' => $model]),
-            'date.date'            => trans('messages.validation.date_date', ['model' => $model]),
-            'start_time.required'  => trans('messages.validation.start_time_required', ['model' => $model]),
-            'start_time.date_format' => trans('messages.validation.start_time_format', ['model' => $model]),
-            'end_time.required'    => trans('messages.validation.end_time_required', ['model' => $model]),
-            'end_time.date_format' => trans('messages.validation.end_time_format', ['model' => $model]),
-            'end_time.after'       => trans('messages.validation.end_time_after', ['model' => $model]),
-            'notes.max'            => trans('messages.validation.notes_max', ['model' => $model]),
+            'provider_id.required' => trans('appointments.validation.provider_id_required', ['model' => $model]),
+            'provider_id.integer' => trans('appointments.validation.provider_id_integer', ['model' => $model]),
+            'provider_id.exists' => trans('appointments.validation.provider_id_exists', ['model' => $model]),
+            'starts_at.required' => trans('appointments.validation.starts_at_required', ['model' => $model]),
+            'starts_at.string' => trans('appointments.validation.starts_at_string', ['model' => $model]),
+            'starts_at.date' => trans('appointments.validation.starts_at_date', ['model' => $model]),
+            'starts_at.regex' => trans('appointments.validation.starts_at_iso8601', ['model' => $model]),
+            'notes.string' => trans('appointments.validation.notes_string', ['model' => $model]),
+            'notes.max' => trans('appointments.validation.notes_max', ['model' => $model]),
         ];
     }
 }

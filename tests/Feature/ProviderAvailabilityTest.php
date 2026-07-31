@@ -1,28 +1,33 @@
 <?php
 
+use App\Enums\UserRole;
 use App\Models\Provider;
 use App\Models\ProviderAvailability;
 use App\Models\User;
-use App\Enums\UserRole;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 
-//php artisan test --filter=ProviderAvailabilityTest
+// php artisan test --filter=ProviderAvailabilityTest
 
 // ----------------------------------------------------------------------------
 // Index (list availabilities for a provider)
 // ----------------------------------------------------------------------------
 it('any authenticated user can list availabilities of a provider', function () {
     $provider = Provider::factory()->create();
-    ProviderAvailability::factory()->count(3)->create([
+    $date = CarbonImmutable::now($provider->timezone)->addDays(2);
+    ProviderAvailability::factory()->create([
         'provider_id' => $provider->id,
+        'day_of_week' => $date->dayOfWeek,
+        'start_time' => '09:00:00',
+        'end_time' => '12:00:00',
     ]);
 
     $student = User::factory()->create(['role' => UserRole::Student]);
 
     $this->actingAs($student)
-        ->getJson("/api/providers/{$provider->id}/availability")
+        ->getJson("/api/providers/{$provider->id}/availability?from_date={$date->format('Y-m-d')}&to_date={$date->format('Y-m-d')}")
         ->assertOk()
         ->assertJsonCount(3, 'data');
 });
@@ -43,9 +48,9 @@ it('provider can create their own availability slot', function () {
 
     $payload = [
         'is_recurring' => true,
-        'day_of_week'  => 1,
-        'start_time'   => '09:00',
-        'end_time'     => '17:00',
+        'day_of_week' => 1,
+        'start_time' => '09:00',
+        'end_time' => '17:00',
     ];
 
     $this->actingAs($user)
@@ -54,10 +59,10 @@ it('provider can create their own availability slot', function () {
         ->assertJsonFragment(['day_of_week' => 1]);
 
     $this->assertDatabaseHas('provider_availabilities', [
-        'provider_id'  => $provider->id,
-        'day_of_week'  => 1,
-        'start_time'   => '09:00:00',
-        'end_time'     => '17:00:00',
+        'provider_id' => $provider->id,
+        'day_of_week' => 1,
+        'start_time' => '09:00:00',
+        'end_time' => '17:00:00',
     ]);
 });
 
@@ -65,10 +70,10 @@ it('non-provider cannot create availability slot', function () {
     $student = User::factory()->create(['role' => UserRole::Student]);
 
     $payload = [
-        'is_recurring'  => false,
+        'is_recurring' => false,
         'specific_date' => now()->addDay()->format('Y-m-d'),
-        'start_time'    => '10:00',
-        'end_time'      => '12:00',
+        'start_time' => '10:00',
+        'end_time' => '12:00',
     ];
 
     $this->actingAs($student)

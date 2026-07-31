@@ -22,11 +22,13 @@ return new class extends Migration
                 ->constrained()
                 ->nullOnDelete();
 
-            $table->string('phone_number',20)->nullable()->unique();
+            $table->string('phone_number', 20)->nullable()->unique();
+            $table->string('headline', 160)->nullable();
 
-            $table->decimal('hour_price',10,2);
+            $table->decimal('hour_price', 10, 2);
 
             $table->char('currency', 3)->default('USD');
+            $table->string('timezone', 64)->default('UTC');
 
             $table->unsignedTinyInteger('years_experience')->nullable();
 

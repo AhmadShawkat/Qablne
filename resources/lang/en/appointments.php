@@ -1,0 +1,41 @@
+<?php
+
+return [
+    'success' => [
+        'appointment_index' => 'Appointments retrieved successfully',
+        'appointment_show' => 'Appointment retrieved successfully',
+        'appointment_created' => 'Appointment booked successfully',
+        'appointment_confirmed' => 'Appointment confirmed successfully',
+        'appointment_cancelled' => 'Appointment cancelled successfully',
+        'appointment_completed' => 'Appointment completed successfully',
+        'payment_confirmed' => 'Appointment payment confirmed successfully',
+        'appointment_no_show' => 'Appointment marked as no-show successfully',
+    ],
+    'errors' => [
+        'appointment_must_be_future' => 'The appointment must start in the future.',
+        'appointment_outside_booking_range' => 'The appointment must be within the next 60 days.',
+        'appointment_slot_unavailable' => 'This appointment slot is no longer available.',
+        'appointment_not_pending' => 'Only pending appointments can be confirmed.',
+        'appointment_not_cancellable' => 'Only pending or confirmed appointments can be cancelled.',
+        'appointment_must_be_confirmed' => 'The appointment must be confirmed first.',
+        'appointment_must_be_completed' => 'The appointment must be completed first.',
+        'payment_already_confirmed' => 'Payment has already been confirmed.',
+        'appointment_not_started' => 'The appointment has not started yet.',
+    ],
+    'validation' => [
+        'provider_id_required' => 'The provider for the :model is required.',
+        'provider_id_integer' => 'The :model provider ID must be an integer.',
+        'provider_id_exists' => 'The selected :model provider does not exist.',
+        'starts_at_required' => 'The :model start timestamp is required.',
+        'starts_at_string' => 'The :model start timestamp must be text.',
+        'starts_at_date' => 'The :model start timestamp must be a valid date.',
+        'starts_at_iso8601' => 'The :model start timestamp must be ISO 8601 with a timezone offset.',
+        'notes_string' => 'The :model notes must be text.',
+        'notes_max' => 'The :model notes may not be longer than 1000 characters.',
+        'appointment_status_string' => 'The :model status must be text.',
+        'appointment_status_enum' => 'The selected :model status is invalid.',
+        'meeting_link_required' => 'The :model meeting link is required.',
+        'meeting_link_url' => 'The :model meeting link must be a valid URL.',
+        'cancellation_note_max' => 'The :model cancellation note may not be longer than 1000 characters.',
+    ],
+];

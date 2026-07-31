@@ -21,8 +21,9 @@ class CancelAppointmentRequest extends FormRequest
     public function messages(): array
     {
         $model = trans('models.appointment');
+
         return [
-            'cancellation_note.max' => trans('messages.validation.cancellation_note_max', ['model' => $model]),
+            'cancellation_note.max' => trans('appointments.validation.cancellation_note_max', ['model' => $model]),
         ];
     }
 }
