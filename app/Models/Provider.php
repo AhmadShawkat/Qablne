@@ -9,19 +9,20 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
-#[Fillable(['phone_number','hour_price','currency','years_experience','is_active'])]
+#[Fillable(['country_id', 'phone_number', 'headline', 'hour_price', 'currency', 'timezone', 'years_experience', 'is_active'])]
 class Provider extends Model
 {
-
-    use HasFactory,Filterable;
+    use Filterable, HasFactory, SoftDeletes;
 
     protected $casts = [
-        'is_active'=>'boolean',
-        'currency'=>'string',
-        'years_experience'=>'integer',
-        'hour_price'=>'float'
+        'is_active' => 'boolean',
+        'currency' => 'string',
+        'years_experience' => 'integer',
+        'hour_price' => 'decimal:2',
     ];
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
@@ -53,16 +54,17 @@ class Provider extends Model
 
     public function getFullPhoneNumber(): string
     {
-        if (!$this->phone_number) {
+        if (! $this->phone_number) {
             return '';
         }
         $dial_code = $this->country?->dial_code ?? '+000';
-        return $dial_code . $this->phone_number;
+
+        return $dial_code.$this->phone_number;
     }
 
     public function getFormattedPrice(): string
     {
-        return $this->currency . ' ' . number_format($this->hour_price, 2);
+        return $this->currency.' '.number_format($this->hour_price, 2);
     }
 
     public function scopeActive($query)

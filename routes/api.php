@@ -1,7 +1,7 @@
 <?php
 
-use App\Http\Controllers\Api\Auth\AuthController;
 use App\Http\Controllers\Api\AppointmentController;
+use App\Http\Controllers\Api\Auth\AuthController;
 use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\CompanyController;
 use App\Http\Controllers\Api\CompanyQuestionController;
@@ -20,7 +20,6 @@ Route::get('/ping', function () {
     return response()->json(['message' => 'TechHire API is running.']);
 });
 
-
 Route::prefix('auth')->group(function () {
     Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:5,1');
     Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
@@ -32,27 +31,27 @@ Route::prefix('auth')->group(function () {
 });
 
 Route::middleware('auth:sanctum')->prefix('categories')->group(function () {
-    Route::get('',[CategoryController::class,'index']);
-    Route::get('{category}',[CategoryController::class,'show']);
-    Route::post('',[CategoryController::class,'store']);
-    Route::put('{category}',[CategoryController::class,'update']);
-    Route::delete('{category}',[CategoryController::class,'destroy']);
+    Route::get('', [CategoryController::class, 'index']);
+    Route::get('{category}', [CategoryController::class, 'show']);
+    Route::post('', [CategoryController::class, 'store']);
+    Route::put('{category}', [CategoryController::class, 'update']);
+    Route::delete('{category}', [CategoryController::class, 'destroy']);
 });
 
 Route::middleware('auth:sanctum')->prefix('tags')->group(function () {
-    Route::get('',[TagController::class,'index']);
-    Route::get('{tag}',[TagController::class,'show']);
-    Route::post('',[TagController::class,'store']);
-    Route::put('{tag}',[TagController::class,'update']);
-    Route::delete('{tag}',[TagController::class,'destroy']);
+    Route::get('', [TagController::class, 'index']);
+    Route::get('{tag}', [TagController::class, 'show']);
+    Route::post('', [TagController::class, 'store']);
+    Route::put('{tag}', [TagController::class, 'update']);
+    Route::delete('{tag}', [TagController::class, 'destroy']);
 });
 
 Route::middleware('auth:sanctum')->prefix('companies')->group(function () {
-    Route::get('',[CompanyController::class,'index']);
-    Route::get('{company}',[CompanyController::class,'show']);
-    Route::post('',[CompanyController::class,'store']);
-    Route::put('{company}',[CompanyController::class,'update']);
-    Route::delete('{company}',[CompanyController::class,'destroy']);
+    Route::get('', [CompanyController::class, 'index']);
+    Route::get('{company}', [CompanyController::class, 'show']);
+    Route::post('', [CompanyController::class, 'store']);
+    Route::put('{company}', [CompanyController::class, 'update']);
+    Route::delete('{company}', [CompanyController::class, 'destroy']);
 });
 
 Route::middleware('auth:sanctum')->prefix('profiles')->group(function () {
@@ -70,6 +69,7 @@ Route::middleware('auth:sanctum')->prefix('providers')->group(function () {
 // ─── Provider (own profile) routes ──────────────────────────────────
 Route::middleware('auth:sanctum')->prefix('provider')->group(function () {
     Route::put('profile', [ProviderController::class, 'updateProfile']);
+    Route::get('availability', [ProviderController::class, 'availabilityManageIndex']);
     Route::post('availability', [ProviderController::class, 'availabilityStore']);
     Route::delete('availability/{availability}', [ProviderController::class, 'availabilityDestroy']);
 });
@@ -149,4 +149,5 @@ Route::middleware('auth:sanctum')->prefix('appointments')->group(function () {
     Route::put('{appointment}/cancel', [AppointmentController::class, 'cancel']);
     Route::put('{appointment}/complete', [AppointmentController::class, 'complete']);
     Route::put('{appointment}/payment', [AppointmentController::class, 'payment']);
+    Route::put('{appointment}/no-show', [AppointmentController::class, 'noShow']);
 });

@@ -3,9 +3,8 @@
 namespace App\Services;
 
 use App\Models\Provider;
-use App\Models\ProviderAvailability;
-use Carbon\Carbon;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\DB;
 
 class ProviderService extends BaseService
 {
@@ -16,57 +15,84 @@ class ProviderService extends BaseService
      * Overrides BaseService::getAll because category is a many-to-many
      * relation and price is a range — neither fits the plain exact-match
      * Filterable trait.
-     *
-     * @param  array  $filters
-     * @param  int  $perPage
      */
-    public function getAll(array $filters = [], int $perPage = 15) : LengthAwarePaginator
+    public function getAll(array $filters = [], int $perPage = 15): LengthAwarePaginator
     {
-        $query = Provider::query()->with(['user', 'country', 'categories']);
+        $query = Provider::query()
+            ->active()
+            ->with([
+                'user:id,name',
+                'user.profile:id,user_id,photo_path',
+                'country:id,name,iso_code',
+                'categories:id,name',
+            ]);
 
-        if (! empty($filters['category_id'])) {
+        if (filled($filters['category_id'] ?? null)) {
             $query->whereHas('categories', function ($q) use ($filters) {
                 $q->where('categories.id', $filters['category_id']);
             });
         }
 
-        if (! empty($filters['min_price'])) {
+        if (filled($filters['country_id'] ?? null)) {
+            $query->where('country_id', $filters['country_id']);
+        }
+
+        if (filled($filters['min_price'] ?? null)) {
             $query->where('hour_price', '>=', $filters['min_price']);
         }
 
-        if (! empty($filters['max_price'])) {
+        if (filled($filters['max_price'] ?? null)) {
             $query->where('hour_price', '<=', $filters['max_price']);
         }
 
-        if (! empty($filters['search'])) {
+        if (filled($filters['search'] ?? null)) {
             $search = $filters['search'];
             $query->whereHas('user', function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%");
             });
         }
 
-        $sortBy  = $filters['sort_by']  ?? 'created_at';
-        $sortDir = $filters['sort_dir'] ?? 'desc';
-        $query->orderBy($sortBy, $sortDir);
+        $sortable = ['hour_price', 'years_experience', 'created_at'];
+        $sortBy = in_array($filters['sort_by'] ?? null, $sortable, true)
+            ? $filters['sort_by']
+            : 'created_at';
+        $sortDir = ($filters['sort_dir'] ?? 'desc') === 'asc' ? 'asc' : 'desc';
 
-        return $query->paginate($perPage);
+        return $query
+            ->orderBy($sortBy, $sortDir)
+            ->orderBy('id', $sortDir)
+            ->paginate($perPage);
     }
 
-    public function getAllAvailabilities(int $providerId)
+    public function getProfile(Provider $provider): Provider
     {
-        return ProviderAvailability::where('provider_id', $providerId)->get();
+        return $provider->load([
+            'user:id,name',
+            'user.profile:id,user_id,bio,photo_path,linkedin_url,github_url',
+            'country:id,name,iso_code',
+            'categories' => fn ($query) => $query
+                ->select(['categories.id', 'categories.name'])
+                ->orderBy('categories.name')
+                ->orderBy('categories.id'),
+        ]);
     }
 
-    public function createAvailability(array $data)
+    public function updateMarketplaceProfile(Provider $provider, array $data): Provider
     {
-        $data['start_time'] = Carbon::createFromFormat('H:i', $data['start_time'])->format('H:i:s');
-        $data['end_time']   = Carbon::createFromFormat('H:i', $data['end_time'])->format('H:i:s');
+        $categoryIds = $data['category_ids'];
+        $hasBiography = array_key_exists('biography', $data);
+        $biography = $data['biography'] ?? null;
+        unset($data['category_ids'], $data['biography']);
 
-        return ProviderAvailability::create($data);
-    }
+        return DB::transaction(function () use ($provider, $data, $categoryIds, $hasBiography, $biography) {
+            $provider->update($data);
+            $provider->categories()->sync($categoryIds);
 
-    public function deleteAvailability(ProviderAvailability $availability)
-    {
-        return $availability->delete();
+            if ($hasBiography) {
+                $provider->user->profile()->updateOrCreate([], ['bio' => $biography]);
+            }
+
+            return $this->getProfile($provider->fresh());
+        });
     }
 }

@@ -1,0 +1,41 @@
+<?php
+
+return [
+    'success' => [
+        'appointment_index' => 'تم استرجاع المواعيد بنجاح',
+        'appointment_show' => 'تم استرجاع الموعد بنجاح',
+        'appointment_created' => 'تم حجز الموعد بنجاح',
+        'appointment_confirmed' => 'تم تأكيد الموعد بنجاح',
+        'appointment_cancelled' => 'تم إلغاء الموعد بنجاح',
+        'appointment_completed' => 'تم إكمال الموعد بنجاح',
+        'payment_confirmed' => 'تم تأكيد دفع الموعد بنجاح',
+        'appointment_no_show' => 'تم تسجيل عدم الحضور بنجاح',
+    ],
+    'errors' => [
+        'appointment_must_be_future' => 'يجب أن يبدأ الموعد في المستقبل.',
+        'appointment_outside_booking_range' => 'يجب أن يكون الموعد خلال الستين يوماً القادمة.',
+        'appointment_slot_unavailable' => 'موعد الحجز هذا لم يعد متاحاً.',
+        'appointment_not_pending' => 'يمكن تأكيد المواعيد المعلقة فقط.',
+        'appointment_not_cancellable' => 'يمكن إلغاء المواعيد المعلقة أو المؤكدة فقط.',
+        'appointment_must_be_confirmed' => 'يجب تأكيد الموعد أولاً.',
+        'appointment_must_be_completed' => 'يجب إكمال الموعد أولاً.',
+        'payment_already_confirmed' => 'تم تأكيد الدفع مسبقاً.',
+        'appointment_not_started' => 'لم يبدأ الموعد بعد.',
+    ],
+    'validation' => [
+        'provider_id_required' => 'مقدم الخدمة لـ :model مطلوب.',
+        'provider_id_integer' => 'يجب أن يكون معرّف مقدم الخدمة لـ :model عدداً صحيحاً.',
+        'provider_id_exists' => 'مقدم الخدمة المحدد لـ :model غير موجود.',
+        'starts_at_required' => 'وقت بداية :model مطلوب.',
+        'starts_at_string' => 'يجب أن يكون وقت بداية :model نصاً.',
+        'starts_at_date' => 'يجب أن يكون وقت بداية :model تاريخاً صالحاً.',
+        'starts_at_iso8601' => 'يجب أن يكون وقت بداية :model بتنسيق ISO 8601 مع منطقة زمنية.',
+        'notes_string' => 'يجب أن تكون ملاحظات :model نصاً.',
+        'notes_max' => 'يجب ألا تتجاوز ملاحظات :model 1000 حرف.',
+        'appointment_status_string' => 'يجب أن تكون حالة :model نصاً.',
+        'appointment_status_enum' => 'حالة :model المحددة غير صالحة.',
+        'meeting_link_required' => 'رابط اجتماع :model مطلوب.',
+        'meeting_link_url' => 'يجب أن يكون رابط اجتماع :model رابطاً صالحاً.',
+        'cancellation_note_max' => 'يجب ألا تتجاوز ملاحظة إلغاء :model 1000 حرف.',
+    ],
+];

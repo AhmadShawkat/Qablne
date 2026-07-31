@@ -13,12 +13,14 @@ class ProviderFactory extends Factory
     public function definition(): array
     {
         return [
-            'user_id'          => User::factory()->state(['role' => 'provider']),
-            'hour_price'       => $this->faker->randomFloat(2, 20, 200),
-            'currency'         => $this->faker->randomElement(['USD', 'EUR', 'ILS', 'EGP']),
-            'phone_number'     => $this->faker->numerify('#########'),
+            'user_id' => User::factory()->state(['role' => 'provider']),
+            'hour_price' => $this->faker->randomFloat(2, 20, 200),
+            'currency' => $this->faker->randomElement(['USD', 'EUR', 'ILS', 'EGP']),
+            'phone_number' => $this->faker->numerify('#########'),
+            'headline' => $this->faker->sentence(6),
             'years_experience' => $this->faker->numberBetween(1, 20),
-            'is_active'        => true,
+            'is_active' => true,
+            'timezone' => 'UTC',
         ];
     }
 }

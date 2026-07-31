@@ -21,9 +21,10 @@ class ConfirmAppointmentRequest extends FormRequest
     public function messages(): array
     {
         $model = trans('models.appointment');
+
         return [
-            'meeting_link.required' => trans('messages.validation.meeting_link_required', ['model' => $model]),
-            'meeting_link.url'      => trans('messages.validation.meeting_link_url', ['model' => $model]),
+            'meeting_link.required' => trans('appointments.validation.meeting_link_required', ['model' => $model]),
+            'meeting_link.url' => trans('appointments.validation.meeting_link_url', ['model' => $model]),
         ];
     }
 }
