@@ -4,6 +4,7 @@ return [
     'category' => 'Category',
     'tag' => 'Tag',
     'company' => 'Company',
+    'country' => 'Country',
     'user' => 'User',
     'profile' => 'Profile',
     'provider' => 'Provider',

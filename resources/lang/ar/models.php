@@ -4,6 +4,7 @@ return [
     'category' => 'الفئة',
     'tag' => 'الوسم',
     'company' => 'الشركة',
+    'country' => 'الدولة',
     'user' => 'المستخدم',
     'profile' => 'الملف الشخصي',
     'provider' => 'مقدم الخدمة',
