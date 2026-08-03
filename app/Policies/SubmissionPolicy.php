@@ -15,11 +15,11 @@ class SubmissionPolicy
 
     public function create(User $user): bool
     {
-        return $user->isStudent();
+        return $user->isRegular();
     }
 
     public function viewAnyForQuestion(User $user, Question $question): bool
     {
-        return $user->isStudent();
+        return $user->isRegular();
     }
 }

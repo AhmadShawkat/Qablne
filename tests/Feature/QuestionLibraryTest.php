@@ -12,7 +12,7 @@ uses(RefreshDatabase::class);
 
 beforeEach(function () {
     $this->student = User::factory()->create([
-        'role' => UserRole::Student,
+        'role' => UserRole::User,
     ]);
 });
 
@@ -369,7 +369,7 @@ it('computes solved state only from the authenticated users solved rows', functi
     $solvedByAnotherUser = Question::factory()->create();
     $unsolved = Question::factory()->create();
     $otherStudent = User::factory()->create([
-        'role' => UserRole::Student,
+        'role' => UserRole::User,
     ]);
 
     $this->student->solvedQuestions()->create([

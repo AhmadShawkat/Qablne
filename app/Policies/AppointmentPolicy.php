@@ -19,7 +19,7 @@ class AppointmentPolicy
 
     public function create(User $user): bool
     {
-        return $user->isStudent();
+        return $user->isRegular();
     }
 
     public function confirm(User $user, Appointment $appointment): bool

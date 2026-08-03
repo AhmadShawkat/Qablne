@@ -20,7 +20,7 @@ class AppointmentFactory extends Factory
 
         return [
             'provider_id' => Provider::factory(),
-            'student_id' => User::factory()->state(['role' => 'student']),
+            'student_id' => User::factory()->state(['role' => 'user']),
             'date' => $startsAt->format('Y-m-d'),
             'start_time' => $startsAt->format('H:i:s'),
             'end_time' => $startsAt->addHour()->format('H:i:s'),

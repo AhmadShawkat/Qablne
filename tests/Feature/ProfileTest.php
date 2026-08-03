@@ -9,7 +9,7 @@ uses(RefreshDatabase::class);
 //php artisan test --filter=ProfileTest
 
 beforeEach(function () {
-    $this->user = User::factory()->create(['role' => 'student']);
+    $this->user = User::factory()->create(['role' => 'user']);
     $this->profile = Profile::factory()->create(['user_id' => $this->user->id]);
 
     $this->actingAs($this->user);
@@ -134,7 +134,7 @@ it('updates the photo_path of the authenticated user', function () {
 });
 
 it('ignores user_id if it is present in the update payload', function () {
-    $otherUser = User::factory()->create(['role' => 'student']);
+    $otherUser = User::factory()->create(['role' => 'user']);
 
     $this->putJson('/api/profiles', [
         'bio'     => 'Trying to hijack',

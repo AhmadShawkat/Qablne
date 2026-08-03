@@ -37,7 +37,7 @@ test('admin can create a test case', function () {
 
 // ─── Student cannot create a test case ────────────────────────────
 test('student cannot create a test case', function () {
-    $student = User::factory()->create(['role' => 'student']);
+    $student = User::factory()->create(['role' => 'user']);
     $this->actingAs($student);
 
     $question = Question::factory()->create();
@@ -70,7 +70,7 @@ test('admin can delete a test case', function () {
 
 // ─── Student cannot delete a test case ────────────────────────────
 test('student cannot delete a test case', function () {
-    $student = User::factory()->create(['role' => 'student']);
+    $student = User::factory()->create(['role' => 'user']);
     $this->actingAs($student);
 
     $testCase = TestCase::factory()->create();

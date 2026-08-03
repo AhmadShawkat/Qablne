@@ -12,8 +12,8 @@ uses(RefreshDatabase::class);
 beforeEach(function () {
     CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-08-03 12:00:00', 'UTC'));
 
-    $this->student = User::factory()->create(['role' => 'student']);
-    $this->otherStudent = User::factory()->create(['role' => 'student']);
+    $this->student = User::factory()->create(['role' => 'user']);
+    $this->otherStudent = User::factory()->create(['role' => 'user']);
     $this->providerUser = User::factory()->create(['role' => 'provider']);
     $this->provider = Provider::factory()->for($this->providerUser)->create([
         'hour_price' => 60,

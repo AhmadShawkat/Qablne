@@ -70,9 +70,9 @@ class User extends Authenticatable
         return $this->hasMany(Question::class, 'created_by');
     }
 
-    public function isStudent(): bool
+    public function isRegular(): bool
     {
-        return $this->role === UserRole::Student;
+        return $this->role === UserRole::User;
     }
 
     public function isProvider(): bool

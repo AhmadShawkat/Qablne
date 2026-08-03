@@ -12,7 +12,7 @@ uses(RefreshDatabase::class);
 beforeEach(function () {
     $this->seed(AdminUserSeeder::class);
     $this->admin    = User::where('email', 'qablne@gmail.com')->first();
-    $this->student  = User::factory()->create(['role' => UserRole::Student->value]);
+    $this->student  = User::factory()->create(['role' => UserRole::User->value]);
     $this->question = Question::factory()->create();
 });
 
@@ -56,7 +56,7 @@ it('allows a student to list his own submissions for a question', function () {
         'question_id' => $this->question->id,
     ]);
 
-    $otherStudent = User::factory()->create(['role' => UserRole::Student->value]);
+    $otherStudent = User::factory()->create(['role' => UserRole::User->value]);
     Submission::factory()->create([
         'user_id'     => $otherStudent->id,
         'question_id' => $this->question->id,
@@ -89,7 +89,7 @@ it('allows a student to view his own submission', function () {
 });
 
 it('does not allow a student to view another student\'s submission', function () {
-    $otherStudent = User::factory()->create(['role' => UserRole::Student->value]);
+    $otherStudent = User::factory()->create(['role' => UserRole::User->value]);
     $submission   = Submission::factory()->create([
         'user_id'     => $otherStudent->id,
         'question_id' => $this->question->id,

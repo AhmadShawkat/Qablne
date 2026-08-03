@@ -11,7 +11,7 @@ uses(RefreshDatabase::class);
 
 beforeEach(function () {
     $this->student = User::factory()->create([
-        'role' => UserRole::Student,
+        'role' => UserRole::User,
     ]);
 });
 

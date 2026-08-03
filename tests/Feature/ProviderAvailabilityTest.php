@@ -24,7 +24,7 @@ it('any authenticated user can list availabilities of a provider', function () {
         'end_time' => '12:00:00',
     ]);
 
-    $student = User::factory()->create(['role' => UserRole::Student]);
+    $student = User::factory()->create(['role' => UserRole::User]);
 
     $this->actingAs($student)
         ->getJson("/api/providers/{$provider->id}/availability?from_date={$date->format('Y-m-d')}&to_date={$date->format('Y-m-d')}")
@@ -67,7 +67,7 @@ it('provider can create their own availability slot', function () {
 });
 
 it('non-provider cannot create availability slot', function () {
-    $student = User::factory()->create(['role' => UserRole::Student]);
+    $student = User::factory()->create(['role' => UserRole::User]);
 
     $payload = [
         'is_recurring' => false,
@@ -121,7 +121,7 @@ it('provider cannot delete another provider\'s availability slot', function () {
 it('student cannot delete any availability slot', function () {
     $availability = ProviderAvailability::factory()->create();
 
-    $student = User::factory()->create(['role' => UserRole::Student]);
+    $student = User::factory()->create(['role' => UserRole::User]);
 
     $this->actingAs($student)
         ->deleteJson("/api/provider/availability/{$availability->id}")

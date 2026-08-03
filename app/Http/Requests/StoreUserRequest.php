@@ -21,7 +21,7 @@ class StoreUserRequest extends FormRequest
             'name'     => ['required', 'string', 'max:100'],
             'email'    => ['required', 'email', 'max:191', 'unique:users,email'],
             'password' => ['required', 'string', 'min:8', 'max:32', 'regex:/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/'],
-            'role'     => ['required', 'in:student,provider,admin'],
+            'role'     => ['required', 'in:user,provider,admin'],
             'status'   => ['sometimes', new Enum(UserStatus::class)],
         ];
     }

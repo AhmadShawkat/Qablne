@@ -10,7 +10,7 @@ uses(RefreshDatabase::class);
 //php artisan test --filter=CompanyQuestionTest
 beforeEach(function () {
     $this->admin = User::factory()->create(['role' => 'admin']);
-    $this->user  = User::factory()->create(['role' => 'student']);
+    $this->user  = User::factory()->create(['role' => 'user']);
     $this->company = Company::factory()->create();
     $this->question = Question::factory()->create();
 });

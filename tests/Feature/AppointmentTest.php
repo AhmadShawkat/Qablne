@@ -12,7 +12,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
-    $this->student = User::factory()->create(['role' => UserRole::Student->value]);
+    $this->student = User::factory()->create(['role' => UserRole::User->value]);
     $this->providerUser = User::factory()->create(['role' => UserRole::Provider->value]);
     $this->provider = Provider::factory()->for($this->providerUser)->create(['hour_price' => 60, 'currency' => 'USD']);
     $this->anotherProvider = Provider::factory()->create();
