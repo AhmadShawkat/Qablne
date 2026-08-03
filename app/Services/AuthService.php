@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\UserRole;
 use App\Enums\UserStatus;
 use App\Models\Profile;
 use App\Models\User;
@@ -18,7 +19,7 @@ class AuthService
                 'name'     => $data['name'],
                 'email'    => $data['email'],
                 'password' => Hash::make($data['password']),
-                'role'     => $data['role'],
+                'role'     => UserRole::User->value,
             ]);
 
             Profile::create(['user_id' => $user->id]);

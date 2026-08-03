@@ -9,7 +9,7 @@ uses(RefreshDatabase::class);
 //php artisan test --filter=CategoryTest
 beforeEach(function () {
     $this->admin = User::factory()->create(['role' => 'admin']);
-    $this->student = User::factory()->create(['role' => 'student']);
+    $this->student = User::factory()->create(['role' => 'user']);
 });
 
 it('can list categories', function () {

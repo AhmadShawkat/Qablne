@@ -12,7 +12,7 @@ uses(RefreshDatabase::class);
 
 beforeEach(function () {
     $this->admin = User::factory()->create(['role' => 'admin']);
-    $this->student = User::factory()->create(['role' => 'student']);
+    $this->student = User::factory()->create(['role' => 'user']);
 
     $this->providerUser = User::factory()->create(['role' => 'provider']);
     Provider::factory()->create(['user_id' => $this->providerUser->id]);

@@ -29,7 +29,7 @@ class AppointmentService extends BaseService
             'student:id,name',
         ]);
 
-        if ($user->isStudent()) {
+        if ($user->isRegular()) {
             $query->where('student_id', $user->id);
         } elseif ($user->isProvider()) {
             $query->where('provider_id', $user->provider?->id ?? 0);

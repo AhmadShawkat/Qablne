@@ -11,8 +11,8 @@ uses(RefreshDatabase::class);
 
 beforeEach(function () {
     $this->admin = User::factory()->create(['role' => UserRole::Admin->value]);
-    $this->student = User::factory()->create(['role' => UserRole::Student->value]);
-    $this->otherUser = User::factory()->create(['role' => UserRole::Student->value]);
+    $this->student = User::factory()->create(['role' => UserRole::User->value]);
+    $this->otherUser = User::factory()->create(['role' => UserRole::User->value]);
 });
 
 // ---------- LIST ----------
@@ -45,7 +45,7 @@ it('can create a user as admin', function () {
         'name'     => 'New User',
         'email'    => 'newuser@example.com',
         'password' => 'Password1!',
-        'role'     => UserRole::Student->value,
+        'role'     => UserRole::User->value,
     ];
 
     $response = $this->actingAs($this->admin)->postJson('/api/admin/users', $payload);
@@ -61,7 +61,7 @@ it('cannot create a user as student', function () {
         'name'     => 'Student User',
         'email'    => 'student@example.com',
         'password' => 'Password1!',
-        'role'     => UserRole::Student->value,
+        'role'     => UserRole::User->value,
     ];
 
     $response = $this->actingAs($this->student)->postJson('/api/admin/users', $payload);
@@ -74,7 +74,7 @@ it('cannot create a user as guest', function () {
         'name'     => 'Guest User',
         'email'    => 'guest@example.com',
         'password' => 'Password1!',
-        'role'     => UserRole::Student->value,
+        'role'     => UserRole::User->value,
     ];
 
     $response = $this->postJson('/api/admin/users', $payload);
@@ -170,7 +170,7 @@ it('does not allow a user to change their own role or status', function () {
     // role and status should remain unchanged
     $this->assertDatabaseHas('users', [
         'id'     => $this->student->id,
-        'role'   => UserRole::Student->value,
+        'role'   => UserRole::User->value,
         'status' => UserStatus::Available->value,
     ]);
 });
@@ -187,7 +187,7 @@ it('ignores role and status sent to the general update endpoint, even from admin
 
     $this->assertDatabaseHas('users', [
         'id'     => $this->student->id,
-        'role'   => UserRole::Student->value,   // unchanged
+        'role'   => UserRole::User->value,   // unchanged
         'status' => UserStatus::Available->value, // unchanged
     ]);
 });
@@ -291,7 +291,7 @@ it('cannot create a user with empty name', function () {
         'name'     => '',
         'email'    => 'valid@example.com',
         'password' => 'Password1',
-        'role'     => UserRole::Student->value,
+        'role'     => UserRole::User->value,
     ];
 
     $response = $this->actingAs($this->admin)->postJson('/api/admin/users', $payload);
@@ -305,7 +305,7 @@ it('cannot create a user with invalid email', function () {
         'name'     => 'Valid Name',
         'email'    => 'not-an-email',
         'password' => 'Password1',
-        'role'     => UserRole::Student->value,
+        'role'     => UserRole::User->value,
     ];
 
     $response = $this->actingAs($this->admin)->postJson('/api/admin/users', $payload);
@@ -321,7 +321,7 @@ it('cannot create a user with duplicate email', function () {
         'name'     => 'Duplicate',
         'email'    => 'existing@example.com',
         'password' => 'Password1',
-        'role'     => UserRole::Student->value,
+        'role'     => UserRole::User->value,
     ];
 
     $response = $this->actingAs($this->admin)->postJson('/api/admin/users', $payload);
@@ -335,7 +335,7 @@ it('cannot create a user with empty password', function () {
         'name'     => 'No Password',
         'email'    => 'nopassword@example.com',
         'password' => '',
-        'role'     => UserRole::Student->value,
+        'role'     => UserRole::User->value,
     ];
 
     $response = $this->actingAs($this->admin)->postJson('/api/admin/users', $payload);
@@ -363,7 +363,7 @@ it('cannot create a user with invalid status', function () {
         'name'     => 'Invalid Status',
         'email'    => 'invalidstatus@example.com',
         'password' => 'Password1',
-        'role'     => UserRole::Student->value,
+        'role'     => UserRole::User->value,
         'status'   => 'nonexistent',
     ];
 

@@ -16,7 +16,7 @@ beforeEach(function () {
 // Index (list questions)
 // ----------------------------------------------------------------------------
 it('any authenticated user can list questions', function () {
-    $user = User::factory()->create(['role' => UserRole::Student]);
+    $user = User::factory()->create(['role' => UserRole::User]);
     Question::factory()->count(3)->create();
 
     $this->actingAs($user)
@@ -33,7 +33,7 @@ it('unauthenticated user cannot list questions', function () {
 // Show (single question)
 // ----------------------------------------------------------------------------
 it('any authenticated user can view a question', function () {
-    $user = User::factory()->create(['role' => UserRole::Student]);
+    $user = User::factory()->create(['role' => UserRole::User]);
     $question = Question::factory()->create();
 
     $this->actingAs($user)
@@ -71,7 +71,7 @@ it('admin can create a question', function () {
 });
 
 it('non-admin cannot create a question', function () {
-    $student = User::factory()->create(['role' => UserRole::Student]);
+    $student = User::factory()->create(['role' => UserRole::User]);
 
     $this->actingAs($student)
         ->postJson('/api/admin/questions', [
@@ -103,7 +103,7 @@ it('admin can update a question', function () {
 });
 
 it('non-admin cannot update a question', function () {
-    $student = User::factory()->create(['role' => UserRole::Student]);
+    $student = User::factory()->create(['role' => UserRole::User]);
     $question = Question::factory()->create();
 
     $this->actingAs($student)
@@ -125,7 +125,7 @@ it('admin can delete a question', function () {
 });
 
 it('non-admin cannot delete a question', function () {
-    $student = User::factory()->create(['role' => UserRole::Student]);
+    $student = User::factory()->create(['role' => UserRole::User]);
     $question = Question::factory()->create();
 
     $this->actingAs($student)
@@ -137,7 +137,7 @@ it('non-admin cannot delete a question', function () {
 // Solved (list solved questions for student)
 // ----------------------------------------------------------------------------
 it('student can list their solved questions', function () {
-    $student = User::factory()->create(['role' => UserRole::Student]);
+    $student = User::factory()->create(['role' => UserRole::User]);
     $question = Question::factory()->create();
 
     $student->solvedQuestions()->create(['question_id' => $question->id]);
@@ -149,7 +149,7 @@ it('student can list their solved questions', function () {
 });
 
 it('student can view solved list even if none solved', function () {
-    $student = User::factory()->create(['role' => UserRole::Student]);
+    $student = User::factory()->create(['role' => UserRole::User]);
 
     $this->actingAs($student)
         ->getJson('/api/questions/solved')

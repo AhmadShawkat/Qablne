@@ -13,7 +13,7 @@ uses(RefreshDatabase::class);
 beforeEach(function () {
     $this->seed(AdminUserSeeder::class);
     $this->admin = User::where('email', 'qablne@gmail.com')->first();
-    $this->student = User::factory()->create(['role' => UserRole::Student->value]);
+    $this->student = User::factory()->create(['role' => UserRole::User->value]);
 });
 
 it('allows authenticated admin to list user solved questions', function () {

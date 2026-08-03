@@ -16,7 +16,7 @@ return new class extends Migration
             $table->string('name');
             $table->string('email')->unique();
             $table->string('password');
-            $table->enum('role',['student','provider','admin'])->default('student');
+            $table->enum('role',['user','provider','admin'])->default('user');
             $table->enum('status',['available','suspended','blocked'])->default('available');
             $table->timestamp('email_verified_at')->nullable();
             $table->rememberToken();

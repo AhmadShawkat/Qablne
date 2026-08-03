@@ -9,7 +9,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
-    $this->student = User::factory()->create(['role' => 'student']);
+    $this->student = User::factory()->create(['role' => 'user']);
 });
 
 it('returns only active providers using a stable frontend-safe shape', function () {
