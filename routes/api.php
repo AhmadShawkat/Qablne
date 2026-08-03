@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\Auth\AuthController;
 use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\CompanyController;
 use App\Http\Controllers\Api\CompanyQuestionController;
+use App\Http\Controllers\Api\CountryController;
 use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\ProviderController;
 use App\Http\Controllers\Api\QuestionController;
@@ -52,6 +53,13 @@ Route::middleware('auth:sanctum')->prefix('companies')->group(function () {
     Route::post('', [CompanyController::class, 'store']);
     Route::put('{company}', [CompanyController::class, 'update']);
     Route::delete('{company}', [CompanyController::class, 'destroy']);
+});
+
+Route::middleware('auth:sanctum')->prefix('countries')->group(function () {
+    Route::get('', [CountryController::class, 'index']);
+    Route::post('', [CountryController::class, 'store']);
+    Route::put('{country}', [CountryController::class, 'update']);
+    Route::delete('{country}', [CountryController::class, 'destroy']);
 });
 
 Route::middleware('auth:sanctum')->prefix('profiles')->group(function () {
