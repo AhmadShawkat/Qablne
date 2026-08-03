@@ -2,6 +2,8 @@
 
 return [
     'no_provider_profile' => 'You do not have a provider profile.',
+    'already_provider_profile' => 'A provider profile already exists for this account.',
+    'onboarding_conflict' => 'Provider onboarding conflicts with existing provider data.',
     'validation' => [
         'hour_price_required' => 'The :model hour price is required',
         'hour_price_numeric' => 'The :model hour price must be a number',
@@ -12,6 +14,7 @@ return [
         'phone_number_required' => 'The :model phone number is required',
         'phone_number_string' => 'The :model phone number must be a string',
         'phone_number_max' => 'The :model phone number may not be longer than :max characters',
+        'phone_number_unique' => 'The :model phone number is already in use.',
         'years_experience_integer' => 'The :model years experience must be an integer',
         'years_experience_min' => 'The :model years experience must be at least 0',
         'years_experience_max' => 'The :model years experience may not be greater than 80.',
