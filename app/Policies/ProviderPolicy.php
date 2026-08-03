@@ -34,4 +34,19 @@ class ProviderPolicy
     {
         return $user->isAdmin();
     }
+
+    public function viewOwn(User $user): bool
+    {
+        return $user->isRegular() || $user->isProvider();
+    }
+
+    public function createOwn(User $user): bool
+    {
+        return $user->isRegular();
+    }
+
+    public function updateOwn(User $user): bool
+    {
+        return $user->isProvider();
+    }
 }

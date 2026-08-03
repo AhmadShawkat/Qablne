@@ -69,6 +69,8 @@ Route::middleware('auth:sanctum')->prefix('providers')->group(function () {
 // ─── Provider (own profile) routes ──────────────────────────────────
 Route::middleware('auth:sanctum')->prefix('provider')->group(function () {
     Route::put('profile', [ProviderController::class, 'updateProfile']);
+    Route::get('profile', [ProviderController::class, 'getProfile']);
+    Route::post('profile', [ProviderController::class, 'storeProfile']);
     Route::get('availability', [ProviderController::class, 'availabilityManageIndex']);
     Route::post('availability', [ProviderController::class, 'availabilityStore']);
     Route::delete('availability/{availability}', [ProviderController::class, 'availabilityDestroy']);
@@ -129,12 +131,12 @@ Route::middleware('auth:sanctum')->prefix('user-solved-questions')->group(functi
     Route::delete('{userSolvedQuestion}', [UserSolvedQuestionController::class, 'destroy']);
 });
 
-// ─── Submissions (student only) ────────────────────────────────────
+// ─── Submissions (regular users only) ────────────────────────────────────
 Route::middleware('auth:sanctum')->prefix('submissions')->group(function () {
     Route::get('{submission}', [SubmissionController::class, 'show']);
 });
 
-// ─── Submissions per question (student only) ───────────────────────
+// ─── Submissions per question (regular users only) ───────────────────────
 Route::middleware('auth:sanctum')->prefix('questions/{question}/submissions')->group(function () {
     Route::get('', [SubmissionController::class, 'index']);
     Route::post('', [SubmissionController::class, 'store']);

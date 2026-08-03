@@ -6,7 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\AddAvailabilityRequest;
 use App\Http\Requests\ListAvailableSlotsRequest;
 use App\Http\Requests\ListProvidersRequest;
+use App\Http\Requests\StoreProviderProfileRequest;
 use App\Http\Requests\UpdateProviderProfileRequest;
+use App\Http\Resources\OwnProviderProfileResource;
 use App\Http\Resources\ProviderAvailabilityResource;
 use App\Http\Resources\ProviderProfileResource;
 use App\Http\Resources\ProviderSummaryResource;
@@ -74,13 +76,12 @@ class ProviderController extends Controller
 
     public function availabilityManageIndex(Request $request): JsonResponse
     {
+        $this->authorize('updateOwn', Provider::class);
         $provider = $request->user()->provider;
 
         if (! $provider) {
-            abort(403, trans('providers.no_provider_profile'));
+            return $this->notFound(trans('providers.no_provider_profile'));
         }
-
-        $this->authorize('update', $provider);
 
         $rules = $this->availabilityService
             ->getRules($provider)
@@ -96,27 +97,28 @@ class ProviderController extends Controller
 
     public function updateProfile(UpdateProviderProfileRequest $request): JsonResponse
     {
+        $this->authorize('updateOwn', Provider::class);
         $provider = $request->user()->provider;
 
         if (! $provider) {
-            abort(403, trans('providers.no_provider_profile'));
+            return $this->notFound(trans('providers.no_provider_profile'));
         }
 
-        $this->authorize('update', $provider);
         $provider = $this->service->updateMarketplaceProfile($provider, $request->validated());
 
         return $this->success(
-            ProviderProfileResource::make($provider)->resolve($request),
+            OwnProviderProfileResource::make($provider)->resolve($request),
             trans('messages.updated', ['model' => trans('models.provider')])
         );
     }
 
     public function availabilityStore(AddAvailabilityRequest $request): JsonResponse
     {
+        $this->authorize('updateOwn', Provider::class);
         $provider = $request->user()->provider;
 
         if (! $provider) {
-            abort(403, trans('providers.no_provider_profile'));
+            return $this->notFound(trans('providers.no_provider_profile'));
         }
 
         $this->authorize('create', [ProviderAvailability::class, $provider]);
@@ -135,6 +137,35 @@ class ProviderController extends Controller
 
         return $this->noContent(
             trans('messages.deleted', ['model' => trans('models.provider_availability')])
+        );
+    }
+
+    public function getProfile(Request $request): JsonResponse
+    {
+        $this->authorize('viewOwn', Provider::class);
+        $provider = $request->user()->provider;
+
+        if (! $provider) {
+            return $this->notFound(trans('providers.no_provider_profile'));
+        }
+
+        return $this->success(
+            OwnProviderProfileResource::make($this->service->getProfile($provider))->resolve($request),
+            trans('messages.retrieved', ['model' => trans('models.provider')])
+        );
+    }
+
+    public function storeProfile(StoreProviderProfileRequest $request): JsonResponse
+    {
+        $this->authorize('createOwn', Provider::class);
+        $provider = $this->service->createMarketplaceProfile(
+            $request->user(),
+            $request->validated()
+        );
+
+        return $this->created(
+            OwnProviderProfileResource::make($provider)->resolve($request),
+            trans('messages.created', ['model' => trans('models.provider')])
         );
     }
 }

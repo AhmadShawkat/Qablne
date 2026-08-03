@@ -2,6 +2,8 @@
 
 return [
     'no_provider_profile' => 'ليس لديك ملف مقدم خدمة.',
+    'already_provider_profile' => 'يوجد بالفعل ملف مقدم خدمة لهذا الحساب.',
+    'onboarding_conflict' => 'تتعارض عملية إنشاء ملف مقدم الخدمة مع بيانات مقدم خدمة موجودة.',
     'validation' => [
         'hour_price_required' => 'سعر الساعة لـ :model مطلوب',
         'hour_price_numeric' => 'يجب أن يكون سعر الساعة لـ :model رقمًا',
@@ -12,6 +14,7 @@ return [
         'phone_number_required' => 'رقم الهاتف لـ :model مطلوب',
         'phone_number_string' => 'يجب أن يكون رقم الهاتف لـ :model نصًا',
         'phone_number_max' => 'يجب ألا يتجاوز رقم الهاتف لـ :model :max حرفًا',
+        'phone_number_unique' => 'رقم الهاتف لـ :model مستخدم بالفعل.',
         'years_experience_integer' => 'يجب أن تكون سنوات الخبرة لـ :model عددًا صحيحًا',
         'years_experience_min' => 'يجب أن تكون سنوات الخبرة لـ :model على الأقل 0',
         'years_experience_max' => 'يجب ألا تتجاوز سنوات الخبرة لـ :model 80 سنة.',
