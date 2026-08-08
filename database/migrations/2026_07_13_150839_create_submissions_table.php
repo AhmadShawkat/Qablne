@@ -20,7 +20,6 @@ return new class extends Migration
             $table->foreignId('question_id')->constrained()->cascadeOnDelete();
 
             // Submission Details
-            $table->string('language', 30);
             $table->mediumText('source_code');
 
             // Status Enum

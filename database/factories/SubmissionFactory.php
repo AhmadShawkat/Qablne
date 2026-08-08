@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Models\Language;
 use App\Models\Question;
 use App\Models\Submission;
 use App\Models\User;
@@ -16,7 +17,7 @@ class SubmissionFactory extends Factory
         return [
             'user_id'     => User::factory(),
             'question_id' => Question::factory(),
-            'language'    => $this->faker->randomElement(['python', 'java', 'cpp']),
+            'language_id' => Language::factory(),
             'source_code' => $this->faker->text(200),
         ];
     }

@@ -31,8 +31,6 @@ class Question extends Model
         'title',
         'question_type',
         'statement',
-        'allowed_languages',
-        'driver_code',
         'schema_sql',
         'time_limit_ms',
         'memory_limit_mb',
@@ -44,7 +42,6 @@ class Question extends Model
 
         'difficulty'=>QuestionsDifficulty::class,
         'question_type'=>QuestionsType::class,
-        'allowed_languages' => 'array',
     ];
 
     public function creator(): BelongsTo
@@ -137,6 +134,11 @@ class Question extends Model
     public function submissions(): HasMany
     {
         return $this->hasMany(Submission::class);
+    }
+
+    public function questionLanguages(): HasMany
+    {
+        return $this->hasMany(QuestionLanguage::class);
     }
 
 }

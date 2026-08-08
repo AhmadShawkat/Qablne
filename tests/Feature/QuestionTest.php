@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Language;
 use App\Models\Question;
 use App\Models\User;
 use App\Enums\UserRole;
@@ -10,6 +11,7 @@ uses(RefreshDatabase::class);
 
 beforeEach(function () {
     $this->admin = User::factory()->create(['role' => UserRole::Admin]);
+    $this->language = Language::factory()->create();
 });
 
 // ----------------------------------------------------------------------------
@@ -60,6 +62,9 @@ it('admin can create a question', function () {
         'question_type' => 'cp',
         'statement'     => 'Given an array of integers...',
         'difficulty'    => 'easy',
+        'languages' => [
+            ['language_id' => $this->language->id],
+        ],
     ];
 
     $this->actingAs($this->admin)
@@ -79,6 +84,9 @@ it('non-admin cannot create a question', function () {
             'question_type' => 'cp',
             'statement'     => '...',
             'difficulty'    => 'easy',
+            'languages' => [
+                ['language_id' => $this->language->id],
+            ],
         ])->assertForbidden();
 });
 

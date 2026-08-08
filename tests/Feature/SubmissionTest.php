@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\UserRole;
+use App\Models\Language;
 use App\Models\Question;
 use App\Models\Submission;
 use App\Models\User;
@@ -14,11 +15,12 @@ beforeEach(function () {
     $this->admin    = User::where('email', 'qablne@gmail.com')->first();
     $this->student  = User::factory()->create(['role' => UserRole::User->value]);
     $this->question = Question::factory()->create();
+    $this->language = Language::factory()->create();
 });
 
 it('allows a student to create a submission', function () {
     $payload = [
-        'language'    => 'python',
+        'language_id' => $this->language->id,
         'source_code' => 'print("hello")',
     ];
 
@@ -30,14 +32,14 @@ it('allows a student to create a submission', function () {
     $this->assertDatabaseHas('submissions', [
         'question_id' => $this->question->id,
         'user_id'     => $this->student->id,
-        'language'    => 'python',
+        'language_id' => $this->language->id,
     ]);
 });
 
 it('does not allow a non-student to create a submission', function () {
     $this->actingAs($this->admin)
         ->postJson("/api/questions/{$this->question->id}/submissions", [
-            'language'    => 'python',
+            'language_id' => $this->language->id,
             'source_code' => 'print("hello")',
         ])
         ->assertForbidden();
@@ -47,7 +49,7 @@ it('validates required fields on create', function () {
     $this->actingAs($this->student)
         ->postJson("/api/questions/{$this->question->id}/submissions", [])
         ->assertStatus(422)
-        ->assertJsonValidationErrors(['language', 'source_code']);
+        ->assertJsonValidationErrors(['language_id', 'source_code']);
 });
 
 it('allows a student to list his own submissions for a question', function () {

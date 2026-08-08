@@ -297,8 +297,6 @@ it('returns safe question card summaries with tags and companies', function () {
     $question = Question::factory()->oop()->create([
         'title' => 'Safe Summary',
         'statement' => 'Sensitive full statement',
-        'allowed_languages' => ['java'],
-        'driver_code' => 'sensitive driver',
         'schema_sql' => 'sensitive schema',
         'time_limit_ms' => null,
         'memory_limit_mb' => null,
