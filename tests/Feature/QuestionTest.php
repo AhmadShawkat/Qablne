@@ -153,7 +153,11 @@ it('student can list their solved questions', function () {
     $this->actingAs($student)
         ->getJson('/api/questions/solved')
         ->assertOk()
-        ->assertJsonCount(1, 'data');
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.id', $question->id)
+        ->assertJsonPath('data.0.is_solved', true)
+        ->assertJsonMissingPath('data.0.statement')
+        ->assertJsonMissingPath('data.0.schema_sql');
 });
 
 it('student can view solved list even if none solved', function () {

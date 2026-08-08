@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\CreateQuestionRequest;
 use App\Http\Requests\ListQuestionsRequest;
 use App\Http\Requests\UpdateQuestionRequest;
+use App\Http\Resources\QuestionDetailResource;
 use App\Http\Resources\QuestionSummaryResource;
 use App\Models\Question;
 use App\Services\QuestionService;
@@ -56,11 +57,12 @@ class QuestionController extends Controller
         $question->load([
             'tags',
             'companies',
+            'questionLanguages.language',
             'testCases' => fn ($q) => $q->where('is_sample', true),
         ]);
 
         return $this->success(
-            $question,
+            QuestionDetailResource::make($question)->resolve(request()),
             trans('messages.retrieved', ['model' => trans('models.question')])
         );
     }
@@ -121,11 +123,22 @@ class QuestionController extends Controller
         $solvedIds = $user->solvedQuestions()->pluck('question_id');
 
         $questions = Question::whereIn('id', $solvedIds)
-            ->with('tags')
+            ->with([
+                'tags:id,name',
+                'companies:id,name,logo_path',
+            ])
             ->get();
+        $questions->each(
+            fn (Question $question) => $question->setAttribute('is_solved', true)
+        );
+
+        $data = $questions->map(
+            fn (Question $question) => QuestionSummaryResource::make($question)
+                ->resolve($request)
+        );
 
         return $this->success(
-            $questions,
+            $data,
             trans('messages.list_retrieved', ['model' => trans('models.question')])
         );
     }
