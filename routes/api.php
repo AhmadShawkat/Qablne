@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\CompanyController;
 use App\Http\Controllers\Api\CompanyQuestionController;
 use App\Http\Controllers\Api\CountryController;
+use App\Http\Controllers\Api\LanguageController;
 use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\ProviderController;
 use App\Http\Controllers\Api\QuestionController;
@@ -61,6 +62,8 @@ Route::middleware('auth:sanctum')->prefix('countries')->group(function () {
     Route::put('{country}', [CountryController::class, 'update']);
     Route::delete('{country}', [CountryController::class, 'destroy']);
 });
+
+Route::middleware('auth:sanctum')->get('/languages', [LanguageController::class, 'index']);
 
 Route::middleware('auth:sanctum')->prefix('profiles')->group(function () {
     Route::get('', [ProfileController::class, 'show']);
