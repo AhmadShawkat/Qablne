@@ -89,5 +89,6 @@ return [
         'language_not_applicable' => 'Language :id cannot be used for :type questions.',
         'source_code_required' => 'The :model source code is required.',
         'source_code_string' => 'The :model source code must be text.',
+        'submission_question_type_unsupported' => 'Submissions are currently supported for CP questions only.',
     ],
 ];

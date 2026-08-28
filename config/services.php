@@ -35,4 +35,8 @@ return [
         ],
     ],
 
+    'piston' => [
+        'base_url' => env('PISTON_URL'),
+    ],
+
 ];
