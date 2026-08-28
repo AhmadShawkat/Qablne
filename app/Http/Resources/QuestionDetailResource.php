@@ -44,6 +44,14 @@ class QuestionDetailResource extends JsonResource
                     'version' => (string) $questionLanguage->language->version,
                     'source_file_name' => (string) $questionLanguage->language->source_file_name,
                 ])->values()->all(), []),
+            'allowed_languages' => $this->whenLoaded(
+                'questionLanguages',
+                fn () => $this->questionLanguages
+                    ->pluck('language.piston_language')
+                    ->values()
+                    ->all(),
+                []
+            ),
             'sample_test_cases' => $this->whenLoaded('testCases', fn () => $this->testCases->map(fn ($testCase) => [
                 'id' => (int) $testCase->id,
                 'input' => $testCase->input,

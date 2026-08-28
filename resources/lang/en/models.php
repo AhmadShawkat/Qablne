@@ -5,6 +5,7 @@ return [
     'tag' => 'Tag',
     'company' => 'Company',
     'country' => 'Country',
+    'language' => 'Language',
     'user' => 'User',
     'profile' => 'Profile',
     'provider' => 'Provider',

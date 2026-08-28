@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\Language;
+use App\Services\LanguageService;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -17,30 +18,58 @@ class CreateQuestionRequest extends FormRequest
     public function rules(): array
     {
         $type = $this->input('question_type');
+        $usesAllowedLanguages = $this->has('allowed_languages');
 
         return [
-            'title'           => ['required', 'string', 'max:255', 'unique:questions,title'],
-            'question_type'   => ['required', 'string', 'in:cp,oop,sql'],
-            'statement'       => ['required', 'string'],
+            'title' => ['required', 'string', 'max:255', 'unique:questions,title'],
+            'question_type' => ['required', 'string', 'in:cp,oop,sql'],
+            'statement' => ['required', 'string'],
             'schema_sql' => [
                 Rule::requiredIf($type === 'sql'),
                 Rule::prohibitedIf(in_array($type, ['cp', 'oop'], true)),
                 'string',
             ],
-            'time_limit_ms'   => ['nullable', 'integer', 'min:1', 'max:10000'],
+            'time_limit_ms' => ['nullable', 'integer', 'min:1', 'max:10000'],
             'memory_limit_mb' => ['nullable', 'integer', 'min:1', 'max:1024'],
-            'difficulty'      => ['required', 'string', 'in:easy,medium,hard'],
-            'tags'            => ['nullable', 'array'],
-            'tags.*'          => ['exists:tags,id'],
-            'companies'       => ['nullable', 'array'],
-            'companies.*'     => ['exists:companies,id'],
+            'difficulty' => ['required', 'string', 'in:easy,medium,hard'],
+            'tags' => ['nullable', 'array'],
+            'tags.*' => ['exists:tags,id'],
+            'companies' => ['nullable', 'array'],
+            'companies.*' => ['exists:companies,id'],
 
             // sql is implicitly sqlite3 (see schema doc) — languages only apply to cp/oop
-            'languages' => [
-                Rule::requiredIf(in_array($type, ['cp', 'oop'], true)),
+            'allowed_languages' => [
+                Rule::requiredIf(
+                    in_array($type, ['cp', 'oop'], true)
+                    && ! $this->has('languages')
+                ),
                 Rule::prohibitedIf($type === 'sql'),
                 'array',
                 'min:1',
+                'prohibits:languages',
+            ],
+            'allowed_languages.*' => [
+                'required',
+                'string',
+                'max:30',
+                'distinct',
+                Rule::in($this->latestActiveLanguageValues()),
+            ],
+            'language_driver_codes' => [
+                Rule::requiredIf($type === 'oop' && $usesAllowedLanguages),
+                Rule::prohibitedIf($type !== 'oop'),
+                'array',
+            ],
+            'language_driver_codes.*' => ['required', 'string'],
+            'languages' => [
+                Rule::requiredIf(
+                    in_array($type, ['cp', 'oop'], true)
+                    && ! $usesAllowedLanguages
+                ),
+                Rule::prohibitedIf($type === 'sql'),
+                'array',
+                'min:1',
+                'prohibits:allowed_languages',
             ],
             'languages.*.language_id' => [
                 'required_with:languages',
@@ -62,18 +91,22 @@ class CreateQuestionRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'title.required'                  => trans('messages.validation.title_required', ['model' => trans('models.question')]),
-            'title.unique'                     => trans('messages.validation.title_unique', ['model' => trans('models.question')]),
-            'question_type.required'           => trans('messages.validation.question_type_required', ['model' => trans('models.question')]),
-            'question_type.in'                 => trans('messages.validation.question_type_in', ['model' => trans('models.question')]),
-            'statement.required'               => trans('messages.validation.statement_required', ['model' => trans('models.question')]),
-            'difficulty.required'              => trans('messages.validation.difficulty_required', ['model' => trans('models.question')]),
-            'difficulty.in'                    => trans('messages.validation.difficulty_in', ['model' => trans('models.question')]),
-            'tags.*.exists'                    => trans('messages.validation.tag_not_found'),
-            'companies.*.exists'               => trans('messages.validation.company_not_found'),
-            'languages.required'               => trans('messages.validation.languages_required'),
-            'languages.prohibited'             => trans('messages.validation.languages_prohibited_for_sql'),
-            'languages.*.language_id.exists'   => trans('messages.validation.language_not_found'),
+            'title.required' => trans('messages.validation.title_required', ['model' => trans('models.question')]),
+            'title.unique' => trans('messages.validation.title_unique', ['model' => trans('models.question')]),
+            'question_type.required' => trans('messages.validation.question_type_required', ['model' => trans('models.question')]),
+            'question_type.in' => trans('messages.validation.question_type_in', ['model' => trans('models.question')]),
+            'statement.required' => trans('messages.validation.statement_required', ['model' => trans('models.question')]),
+            'difficulty.required' => trans('messages.validation.difficulty_required', ['model' => trans('models.question')]),
+            'difficulty.in' => trans('messages.validation.difficulty_in', ['model' => trans('models.question')]),
+            'tags.*.exists' => trans('messages.validation.tag_not_found'),
+            'companies.*.exists' => trans('messages.validation.company_not_found'),
+            'languages.required' => trans('messages.validation.languages_required'),
+            'languages.prohibited' => trans('messages.validation.languages_prohibited_for_sql'),
+            'allowed_languages.required' => trans('messages.validation.languages_required'),
+            'allowed_languages.prohibited' => trans('messages.validation.languages_prohibited_for_sql'),
+            'allowed_languages.*.in' => trans('messages.validation.language_not_found'),
+            'allowed_languages.*.distinct' => trans('messages.validation.language_duplicate'),
+            'languages.*.language_id.exists' => trans('messages.validation.language_not_found'),
             'languages.*.language_id.distinct' => trans('messages.validation.language_duplicate'),
             'languages.*.driver_code.required' => trans('messages.validation.driver_code_required'),
             'languages.*.driver_code.prohibited' => trans('messages.validation.driver_code_prohibited_for_cp'),
@@ -84,6 +117,50 @@ class CreateQuestionRequest extends FormRequest
     {
         $validator->after(function (Validator $validator) {
             $type = $this->input('question_type');
+            $allowedLanguages = $this->input('allowed_languages');
+
+            if (is_array($allowedLanguages)) {
+                $latestLanguages = app(LanguageService::class)
+                    ->getLatestActive()
+                    ->keyBy('piston_language');
+
+                foreach ($allowedLanguages as $value) {
+                    $language = is_string($value)
+                        ? $latestLanguages->get($value)
+                        : null;
+
+                    if ($language !== null
+                        && ! in_array($language->applicable_to->value, [$type, 'both'], true)) {
+                        $validator->errors()->add(
+                            'allowed_languages',
+                            trans('messages.validation.language_not_applicable', [
+                                'id' => $value,
+                                'type' => $type,
+                            ])
+                        );
+                    }
+                }
+
+                if ($type === 'oop') {
+                    $driverCodes = $this->input('language_driver_codes', []);
+
+                    if (! is_array($driverCodes)) {
+                        return;
+                    }
+
+                    foreach ($allowedLanguages as $value) {
+                        if (is_string($value) && ! array_key_exists($value, $driverCodes)) {
+                            $validator->errors()->add(
+                                "language_driver_codes.{$value}",
+                                trans('messages.validation.driver_code_required')
+                            );
+                        }
+                    }
+                }
+
+                return;
+            }
+
             $languages = $this->input('languages', []);
 
             if (! in_array($type, ['cp', 'oop'], true) || empty($languages)) {
@@ -104,5 +181,16 @@ class CreateQuestionRequest extends FormRequest
                 );
             }
         });
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function latestActiveLanguageValues(): array
+    {
+        return app(LanguageService::class)
+            ->getLatestActive()
+            ->pluck('piston_language')
+            ->all();
     }
 }

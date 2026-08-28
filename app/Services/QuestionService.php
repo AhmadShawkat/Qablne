@@ -13,6 +13,12 @@ class QuestionService extends BaseService
 {
     protected string $model = Question::class;
 
+    public function __construct(
+        private readonly LanguageService $languageService
+    ) {
+        parent::__construct();
+    }
+
     public function getLibrary(
         array $filters,
         int $userId,
@@ -79,23 +85,34 @@ class QuestionService extends BaseService
             'question_id' => $question->id,
             'language_id' => $lang['language_id'],
             'driver_code' => $lang['driver_code'] ?? null,
-            'created_at'  => now(),
-            'updated_at'  => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
         ])->all();
 
-        //update if exist
+        // update if exist
         QuestionLanguage::upsert(
             $rows,
             uniqueBy: ['question_id', 'language_id'],
             update: ['driver_code', 'updated_at']
         );
     }
+
     public function create(array $data): Model
     {
         $tags = $data['tags'] ?? null;
         $companies = $data['companies'] ?? null;
-        $languages = $data['languages'] ?? null;
-        unset($data['tags'], $data['companies'], $data['languages']);
+        $languages = $this->resolveQuestionLanguages(
+            $data['allowed_languages'] ?? null,
+            $data['language_driver_codes'] ?? [],
+            $data['languages'] ?? null
+        );
+        unset(
+            $data['tags'],
+            $data['companies'],
+            $data['languages'],
+            $data['allowed_languages'],
+            $data['language_driver_codes']
+        );
 
         $question = parent::create($data);
 
@@ -114,7 +131,11 @@ class QuestionService extends BaseService
     {
         $tags = $data['tags'] ?? null;
         $companies = $data['companies'] ?? null;
-        $languages = $data['languages'] ?? null;
+        $languages = $this->resolveQuestionLanguages(
+            $data['allowed_languages'] ?? null,
+            $data['language_driver_codes'] ?? [],
+            $data['languages'] ?? null
+        );
         $currentType = $model->question_type instanceof QuestionsType
             ? $model->question_type->value
             : $model->question_type;
@@ -127,7 +148,13 @@ class QuestionService extends BaseService
         if ($targetType !== 'sql') {
             $data['schema_sql'] = null;
         }
-        unset($data['tags'], $data['companies'], $data['languages']);
+        unset(
+            $data['tags'],
+            $data['companies'],
+            $data['languages'],
+            $data['allowed_languages'],
+            $data['language_driver_codes']
+        );
 
         $question = parent::update($model, $data);
 
@@ -142,6 +169,31 @@ class QuestionService extends BaseService
         }
 
         $this->syncQuestionLanguages($question, $languages);
+
         return $question;
+    }
+
+    /**
+     * @param  array<int, string>|null  $allowedLanguages
+     * @param  array<string, string>  $driverCodes
+     * @param  array<int, array<string, mixed>>|null  $legacyLanguages
+     * @return array<int, array<string, mixed>>|null
+     */
+    private function resolveQuestionLanguages(
+        ?array $allowedLanguages,
+        array $driverCodes,
+        ?array $legacyLanguages
+    ): ?array {
+        if ($allowedLanguages === null) {
+            return $legacyLanguages;
+        }
+
+        return $this->languageService
+            ->resolveLatestActive($allowedLanguages)
+            ->map(fn ($language) => [
+                'language_id' => $language->id,
+                'driver_code' => $driverCodes[$language->piston_language] ?? null,
+            ])
+            ->all();
     }
 }
