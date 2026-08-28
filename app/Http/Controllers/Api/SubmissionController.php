@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\CreateSubmissionRequest;
+use App\Jobs\GradingJob;
 use App\Models\Question;
 use App\Models\Submission;
 use App\Services\SubmissionService;
@@ -15,9 +16,8 @@ class SubmissionController extends Controller
     use HasPagination;
 
     public function __construct(
-        protected SubmissionService $service
-    ) {
-    }
+        private readonly SubmissionService $service,
+    ) {}
 
     public function index(Question $question): JsonResponse
     {
@@ -44,8 +44,7 @@ class SubmissionController extends Controller
             ['question_id' => $question->id]
         ));
 
-        // TODO: Dispatch GradingJob after creation
-        // GradingJob::dispatch($submission);
+        GradingJob::dispatch($submission);
 
         return $this->created(
             $submission,

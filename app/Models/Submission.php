@@ -14,7 +14,7 @@ class Submission extends Model
     protected $fillable = [
         'user_id',
         'question_id',
-        'language',
+        'language_id',
         'source_code',
         'status',
         'failed_test_case_id',
@@ -37,6 +37,11 @@ class Submission extends Model
     public function question(): BelongsTo
     {
         return $this->belongsTo(Question::class);
+    }
+
+    public function language(): BelongsTo
+    {
+        return $this->belongsTo(Language::class);
     }
 
     public function failedTestCase(): BelongsTo

@@ -25,7 +25,6 @@ class QuestionFactory extends Factory
     {
         return $this->state(fn (array $attributes) => [
             'question_type' => 'oop',
-            'driver_code'   => 'class Driver { public static void main(String[] args) { /* harness */ } }',
         ]);
     }
 

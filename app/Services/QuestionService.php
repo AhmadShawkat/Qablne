@@ -2,7 +2,9 @@
 
 namespace App\Services;
 
+use App\Enums\QuestionsType;
 use App\Models\Question;
+use App\Models\QuestionLanguage;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -55,11 +57,45 @@ class QuestionService extends BaseService
             ->paginate($perPage);
     }
 
+    private function syncQuestionLanguages(Question $question, ?array $languages): void
+    {
+        if ($languages === null) {
+            return;
+        }
+
+        $incomingIds = collect($languages)->pluck('language_id')->all();
+
+        if ($incomingIds === []) {
+            $question->questionLanguages()->delete();
+
+            return;
+        }
+
+        $question->questionLanguages()
+            ->whereNotIn('language_id', $incomingIds)
+            ->delete();
+
+        $rows = collect($languages)->map(fn (array $lang) => [
+            'question_id' => $question->id,
+            'language_id' => $lang['language_id'],
+            'driver_code' => $lang['driver_code'] ?? null,
+            'created_at'  => now(),
+            'updated_at'  => now(),
+        ])->all();
+
+        //update if exist
+        QuestionLanguage::upsert(
+            $rows,
+            uniqueBy: ['question_id', 'language_id'],
+            update: ['driver_code', 'updated_at']
+        );
+    }
     public function create(array $data): Model
     {
         $tags = $data['tags'] ?? null;
         $companies = $data['companies'] ?? null;
-        unset($data['tags'], $data['companies']);
+        $languages = $data['languages'] ?? null;
+        unset($data['tags'], $data['companies'], $data['languages']);
 
         $question = parent::create($data);
 
@@ -69,6 +105,7 @@ class QuestionService extends BaseService
         if ($companies !== null) {
             $question->companies()->sync($companies);
         }
+        $this->syncQuestionLanguages($question, $languages);
 
         return $question->refresh();
     }
@@ -77,7 +114,20 @@ class QuestionService extends BaseService
     {
         $tags = $data['tags'] ?? null;
         $companies = $data['companies'] ?? null;
-        unset($data['tags'], $data['companies']);
+        $languages = $data['languages'] ?? null;
+        $currentType = $model->question_type instanceof QuestionsType
+            ? $model->question_type->value
+            : $model->question_type;
+        $targetType = $data['question_type'] ?? $currentType;
+
+        if ($targetType === 'sql') {
+            $languages = [];
+        }
+
+        if ($targetType !== 'sql') {
+            $data['schema_sql'] = null;
+        }
+        unset($data['tags'], $data['companies'], $data['languages']);
 
         $question = parent::update($model, $data);
 
@@ -87,7 +137,11 @@ class QuestionService extends BaseService
         if ($companies !== null) {
             $question->companies()->sync($companies);
         }
+        if ($targetType === 'cp' && $languages === null) {
+            $question->questionLanguages()->update(['driver_code' => null]);
+        }
 
+        $this->syncQuestionLanguages($question, $languages);
         return $question;
     }
 }

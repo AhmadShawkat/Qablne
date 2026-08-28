@@ -18,8 +18,6 @@ return new class extends Migration
             $table->enum('question_type', ['cp', 'oop', 'sql'])->default('cp');
             $table->text('statement');
 
-            $table->json('allowed_languages')->nullable();
-            $table->text('driver_code')->nullable();
             $table->text('schema_sql')->nullable();
 
             $table->unsignedInteger('time_limit_ms')->default(3000)->nullable();
