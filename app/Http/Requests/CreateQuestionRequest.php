@@ -24,6 +24,16 @@ class CreateQuestionRequest extends FormRequest
             'title' => ['required', 'string', 'max:255', 'unique:questions,title'],
             'question_type' => ['required', 'string', 'in:cp,oop,sql'],
             'statement' => ['required', 'string'],
+            'input_format' => [
+                Rule::requiredIf($type === 'cp'),
+                Rule::prohibitedIf($type !== 'cp'),
+                'string',
+            ],
+            'output_format' => [
+                Rule::requiredIf($type === 'cp'),
+                Rule::prohibitedIf($type !== 'cp'),
+                'string',
+            ],
             'schema_sql' => [
                 Rule::requiredIf($type === 'sql'),
                 Rule::prohibitedIf(in_array($type, ['cp', 'oop'], true)),
@@ -96,6 +106,10 @@ class CreateQuestionRequest extends FormRequest
             'question_type.required' => trans('messages.validation.question_type_required', ['model' => trans('models.question')]),
             'question_type.in' => trans('messages.validation.question_type_in', ['model' => trans('models.question')]),
             'statement.required' => trans('messages.validation.statement_required', ['model' => trans('models.question')]),
+            'input_format.required' => trans('messages.validation.input_format_required'),
+            'input_format.prohibited' => trans('messages.validation.input_format_prohibited'),
+            'output_format.required' => trans('messages.validation.output_format_required'),
+            'output_format.prohibited' => trans('messages.validation.output_format_prohibited'),
             'difficulty.required' => trans('messages.validation.difficulty_required', ['model' => trans('models.question')]),
             'difficulty.in' => trans('messages.validation.difficulty_in', ['model' => trans('models.question')]),
             'tags.*.exists' => trans('messages.validation.tag_not_found'),

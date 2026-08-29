@@ -71,6 +71,8 @@ it('creates a question from selected language values using latest active version
             'title' => 'Selected languages question',
             'question_type' => 'cp',
             'statement' => 'Solve it.',
+            'input_format' => 'Read the input.',
+            'output_format' => 'Print the answer.',
             'difficulty' => 'easy',
             'allowed_languages' => ['python'],
         ])

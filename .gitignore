@@ -28,3 +28,5 @@ Thumbs.db
 .aider*
 *.md
 !AGENTS.md
+!Qablne.md
+!QUESTION_AUTHORING_TEST_CASES_REPORT.md

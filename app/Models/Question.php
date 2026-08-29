@@ -31,6 +31,8 @@ class Question extends Model
         'title',
         'question_type',
         'statement',
+        'input_format',
+        'output_format',
         'schema_sql',
         'time_limit_ms',
         'memory_limit_mb',

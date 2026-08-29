@@ -95,6 +95,8 @@ it('clears driver code when transitioning an OOP question to CP', function () {
     $this->actingAs($this->admin)
         ->putJson("/api/admin/questions/{$question->id}", [
             'question_type' => 'cp',
+            'input_format' => 'Read the input.',
+            'output_format' => 'Print the answer.',
         ])
         ->assertOk();
 
@@ -105,8 +107,11 @@ it('clears driver code when transitioning an OOP question to CP', function () {
     ]);
 });
 
-it('removes languages when transitioning to SQL and requires a schema', function () {
-    $question = Question::factory()->create();
+it('removes CP-only fields and languages when transitioning to SQL and requires a schema', function () {
+    $question = Question::factory()->create([
+        'input_format' => 'Read the input.',
+        'output_format' => 'Print the answer.',
+    ]);
     QuestionLanguage::create([
         'question_id' => $question->id,
         'language_id' => $this->language->id,
@@ -127,7 +132,9 @@ it('removes languages when transitioning to SQL and requires a schema', function
         ->assertOk();
 
     expect($question->refresh()->question_type->value)->toBe('sql')
-        ->and($question->schema_sql)->toBe('CREATE TABLE items (id INTEGER);');
+        ->and($question->schema_sql)->toBe('CREATE TABLE items (id INTEGER);')
+        ->and($question->input_format)->toBeNull()
+        ->and($question->output_format)->toBeNull();
     $this->assertDatabaseMissing('question_language', [
         'question_id' => $question->id,
     ]);
@@ -146,6 +153,8 @@ it('requires languages and clears schema when transitioning SQL to CP', function
     $this->actingAs($this->admin)
         ->putJson("/api/admin/questions/{$question->id}", [
             'question_type' => 'cp',
+            'input_format' => 'Read the input.',
+            'output_format' => 'Print the answer.',
             'languages' => [[
                 'language_id' => $this->language->id,
             ]],
@@ -153,7 +162,9 @@ it('requires languages and clears schema when transitioning SQL to CP', function
         ->assertOk();
 
     expect($question->refresh()->question_type->value)->toBe('cp')
-        ->and($question->schema_sql)->toBeNull();
+        ->and($question->schema_sql)->toBeNull()
+        ->and($question->input_format)->toBe('Read the input.')
+        ->and($question->output_format)->toBe('Print the answer.');
     $this->assertDatabaseHas('question_language', [
         'question_id' => $question->id,
         'language_id' => $this->language->id,

@@ -1,9 +1,9 @@
 <?php
 
+use App\Enums\UserRole;
 use App\Models\Language;
 use App\Models\Question;
 use App\Models\User;
-use App\Enums\UserRole;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
@@ -36,12 +36,17 @@ it('unauthenticated user cannot list questions', function () {
 // ----------------------------------------------------------------------------
 it('any authenticated user can view a question', function () {
     $user = User::factory()->create(['role' => UserRole::User]);
-    $question = Question::factory()->create();
+    $question = Question::factory()->create([
+        'input_format' => 'The first line contains two integers.',
+        'output_format' => 'Print their sum.',
+    ]);
 
     $this->actingAs($user)
         ->getJson("/api/questions/{$question->id}")
         ->assertOk()
-        ->assertJsonFragment(['id' => $question->id]);
+        ->assertJsonPath('data.id', $question->id)
+        ->assertJsonPath('data.input_format', 'The first line contains two integers.')
+        ->assertJsonPath('data.output_format', 'Print their sum.');
 });
 
 it('detail endpoint returns success', function () {
@@ -61,6 +66,8 @@ it('admin can create a question', function () {
         'title'         => 'Two Sum',
         'question_type' => 'cp',
         'statement'     => 'Given an array of integers...',
+        'input_format'  => 'The first line contains the array length and target.',
+        'output_format' => 'Print the matching indices.',
         'difficulty'    => 'easy',
         'languages' => [
             ['language_id' => $this->language->id],
@@ -72,7 +79,11 @@ it('admin can create a question', function () {
         ->assertCreated()
         ->assertJsonFragment(['title' => 'Two Sum']);
 
-    $this->assertDatabaseHas('questions', ['title' => 'Two Sum']);
+    $this->assertDatabaseHas('questions', [
+        'title' => 'Two Sum',
+        'input_format' => 'The first line contains the array length and target.',
+        'output_format' => 'Print the matching indices.',
+    ]);
 });
 
 it('non-admin cannot create a question', function () {
@@ -83,11 +94,43 @@ it('non-admin cannot create a question', function () {
             'title'         => 'Two Sum',
             'question_type' => 'cp',
             'statement'     => '...',
+            'input_format'  => 'Read the values.',
+            'output_format' => 'Print the answer.',
             'difficulty'    => 'easy',
             'languages' => [
                 ['language_id' => $this->language->id],
             ],
         ])->assertForbidden();
+});
+
+it('requires input and output formats when creating a CP question', function () {
+    $this->actingAs($this->admin)
+        ->postJson('/api/admin/questions', [
+            'title' => 'Missing formats',
+            'question_type' => 'cp',
+            'statement' => 'Solve the problem.',
+            'difficulty' => 'easy',
+            'languages' => [
+                ['language_id' => $this->language->id],
+            ],
+        ])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['input_format', 'output_format']);
+});
+
+it('prohibits CP input and output formats for SQL questions', function () {
+    $this->actingAs($this->admin)
+        ->postJson('/api/admin/questions', [
+            'title' => 'SQL with CP formats',
+            'question_type' => 'sql',
+            'statement' => 'Query the users table.',
+            'input_format' => 'Read users from stdin.',
+            'output_format' => 'Print matching users.',
+            'schema_sql' => 'CREATE TABLE users (id INTEGER PRIMARY KEY);',
+            'difficulty' => 'easy',
+        ])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['input_format', 'output_format']);
 });
 
 it('validates required fields when creating a question', function () {

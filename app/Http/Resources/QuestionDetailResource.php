@@ -21,6 +21,8 @@ class QuestionDetailResource extends JsonResource
                 ? $this->question_type->value
                 : (string) $this->question_type,
             'statement' => (string) $this->statement,
+            'input_format' => $this->input_format,
+            'output_format' => $this->output_format,
             'schema_sql' => $this->schema_sql,
             'difficulty' => $this->difficulty instanceof QuestionsDifficulty
                 ? $this->difficulty->value
