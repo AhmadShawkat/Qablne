@@ -54,6 +54,7 @@ class UpdateQuestionRequest extends FormRequest
             'title' => ['sometimes', 'string', 'max:255', Rule::unique('questions', 'title')->ignore($questionId)],
             'question_type' => ['sometimes', 'string', 'in:cp,oop,sql'],
             'statement' => ['sometimes', 'string'],
+            'constraints' => ['nullable', 'string'],
             'input_format' => [
                 Rule::requiredIf($this->isTransitioningTo('cp')),
                 Rule::prohibitedIf($type !== 'cp'),
@@ -119,6 +120,7 @@ class UpdateQuestionRequest extends FormRequest
                 'nullable',
                 'string',
             ],
+            'languages.*.starter_code' => ['nullable', 'string'],
         ];
     }
 

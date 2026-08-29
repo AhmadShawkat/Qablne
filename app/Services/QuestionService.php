@@ -85,6 +85,7 @@ class QuestionService extends BaseService
             'question_id' => $question->id,
             'language_id' => $lang['language_id'],
             'driver_code' => $lang['driver_code'] ?? null,
+            'starter_code' => $lang['starter_code'] ?? null,
             'created_at' => now(),
             'updated_at' => now(),
         ])->all();
@@ -93,7 +94,7 @@ class QuestionService extends BaseService
         QuestionLanguage::upsert(
             $rows,
             uniqueBy: ['question_id', 'language_id'],
-            update: ['driver_code', 'updated_at']
+            update: ['driver_code', 'starter_code', 'updated_at']
         );
     }
 

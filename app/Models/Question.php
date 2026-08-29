@@ -11,11 +11,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-
 class Question extends Model
 {
-
-    use HasFactory, Filterable;
+    use Filterable, HasFactory;
 
     protected array $filterable = [
         'difficulty',
@@ -31,6 +29,7 @@ class Question extends Model
         'title',
         'question_type',
         'statement',
+        'constraints',
         'input_format',
         'output_format',
         'schema_sql',
@@ -39,12 +38,13 @@ class Question extends Model
         'difficulty',
         'created_by',
     ];
-    protected $casts =
-    [
 
-        'difficulty'=>QuestionsDifficulty::class,
-        'question_type'=>QuestionsType::class,
-    ];
+    protected $casts =
+        [
+
+            'difficulty' => QuestionsDifficulty::class,
+            'question_type' => QuestionsType::class,
+        ];
 
     public function creator(): BelongsTo
     {
@@ -76,23 +76,23 @@ class Question extends Model
         return $this->solvedBy()->count();
     }
 
-//    public function getDifficultyColor(): string
-//    {
-//        return match ($this->difficulty) {
-//            QuestionsDifficulty::Easy => 'green',
-//            QuestionsDifficulty::Medium => 'yellow',
-//            QuestionsDifficulty::Hard => 'red',
-//        };
-//    }
-//
-//    public function getDifficultyBadgeClass(): string
-//    {
-//        return match ($this->difficulty) {
-//            QuestionsDifficulty::Easy => 'badge-success',
-//            QuestionsDifficulty::Medium => 'badge-warning',
-//            QuestionsDifficulty::Hard => 'badge-danger',
-//        };
-//    }
+    //    public function getDifficultyColor(): string
+    //    {
+    //        return match ($this->difficulty) {
+    //            QuestionsDifficulty::Easy => 'green',
+    //            QuestionsDifficulty::Medium => 'yellow',
+    //            QuestionsDifficulty::Hard => 'red',
+    //        };
+    //    }
+    //
+    //    public function getDifficultyBadgeClass(): string
+    //    {
+    //        return match ($this->difficulty) {
+    //            QuestionsDifficulty::Easy => 'badge-success',
+    //            QuestionsDifficulty::Medium => 'badge-warning',
+    //            QuestionsDifficulty::Hard => 'badge-danger',
+    //        };
+    //    }
 
     public function scopeByDifficulty($query, QuestionsDifficulty $difficulty)
     {
@@ -142,5 +142,4 @@ class Question extends Model
     {
         return $this->hasMany(QuestionLanguage::class);
     }
-
 }

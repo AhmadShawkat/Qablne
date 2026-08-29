@@ -25,11 +25,14 @@ beforeEach(function () {
 });
 
 it('returns safe question details with languages and without driver code', function () {
-    $question = Question::factory()->oop()->create();
+    $question = Question::factory()->oop()->create([
+        'constraints' => '1 <= n <= 100000',
+    ]);
     QuestionLanguage::create([
         'question_id' => $question->id,
         'language_id' => $this->language->id,
         'driver_code' => 'sensitive harness',
+        'starter_code' => 'class Solution {}',
     ]);
     $sample = TestCase::factory()->create([
         'question_id' => $question->id,
@@ -43,13 +46,30 @@ it('returns safe question details with languages and without driver code', funct
     $response = $this->actingAs($this->student)
         ->getJson("/api/questions/{$question->id}")
         ->assertOk()
+        ->assertJsonPath('data.constraints', '1 <= n <= 100000')
         ->assertJsonPath('data.languages.0.source_file_name', 'Main.java')
+        ->assertJsonPath('data.languages.0.starter_code', 'class Solution {}')
         ->assertJsonPath('data.sample_test_cases.0.id', $sample->id)
         ->assertJsonMissingPath('data.languages.0.driver_code')
         ->assertJsonMissing(['driver_code' => 'sensitive harness']);
 
     expect(collect($response->json('data.sample_test_cases'))->pluck('id'))
         ->not->toContain($hidden->id);
+});
+
+it('returns null constraints and starter code explicitly', function () {
+    $question = Question::factory()->create(['constraints' => null]);
+    QuestionLanguage::create([
+        'question_id' => $question->id,
+        'language_id' => $this->language->id,
+        'starter_code' => null,
+    ]);
+
+    $this->actingAs($this->student)
+        ->getJson("/api/questions/{$question->id}")
+        ->assertOk()
+        ->assertJsonPath('data.constraints', null)
+        ->assertJsonPath('data.languages.0.starter_code', null);
 });
 
 it('requires language drivers when transitioning a CP question to OOP', function () {
@@ -195,4 +215,21 @@ it('removes and restores the submission language_id column during migration roll
 
     $migration->up();
     expect(Schema::hasColumn('submissions', 'language_id'))->toBeTrue();
+});
+
+it('rolls back and restores question experience columns', function () {
+    $starterCodeMigration = require database_path('migrations/2026_08_29_000002_add_starter_code_to_question_language_table.php');
+    $constraintsMigration = require database_path('migrations/2026_08_29_000001_add_constraints_to_questions_table.php');
+
+    $starterCodeMigration->down();
+    $constraintsMigration->down();
+
+    expect(Schema::hasColumn('question_language', 'starter_code'))->toBeFalse()
+        ->and(Schema::hasColumn('questions', 'constraints'))->toBeFalse();
+
+    $constraintsMigration->up();
+    $starterCodeMigration->up();
+
+    expect(Schema::hasColumn('questions', 'constraints'))->toBeTrue()
+        ->and(Schema::hasColumn('question_language', 'starter_code'))->toBeTrue();
 });

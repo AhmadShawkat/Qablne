@@ -143,12 +143,12 @@ Route::middleware('auth:sanctum')->prefix('user-solved-questions')->group(functi
     Route::delete('{userSolvedQuestion}', [UserSolvedQuestionController::class, 'destroy']);
 });
 
-// ─── Submissions (regular users only) ────────────────────────────────────
+// ─── Submissions (authenticated users) ───────────────────────────────────
 Route::middleware('auth:sanctum')->prefix('submissions')->group(function () {
     Route::get('{submission}', [SubmissionController::class, 'show']);
 });
 
-// ─── Submissions per question (regular users only) ───────────────────────
+// ─── Submissions per question (authenticated users) ──────────────────────
 Route::middleware('auth:sanctum')->prefix('questions/{question}/submissions')->group(function () {
     Route::get('', [SubmissionController::class, 'index']);
     Route::post('', [SubmissionController::class, 'store']);
