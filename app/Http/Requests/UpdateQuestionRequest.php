@@ -54,6 +54,16 @@ class UpdateQuestionRequest extends FormRequest
             'title' => ['sometimes', 'string', 'max:255', Rule::unique('questions', 'title')->ignore($questionId)],
             'question_type' => ['sometimes', 'string', 'in:cp,oop,sql'],
             'statement' => ['sometimes', 'string'],
+            'input_format' => [
+                Rule::requiredIf($this->isTransitioningTo('cp')),
+                Rule::prohibitedIf($type !== 'cp'),
+                'string',
+            ],
+            'output_format' => [
+                Rule::requiredIf($this->isTransitioningTo('cp')),
+                Rule::prohibitedIf($type !== 'cp'),
+                'string',
+            ],
             'schema_sql' => [
                 Rule::requiredIf($this->isTransitioningTo('sql')),
                 Rule::prohibitedIf(in_array($type, ['cp', 'oop'], true)),
@@ -117,6 +127,10 @@ class UpdateQuestionRequest extends FormRequest
         return [
             'title.unique' => trans('messages.validation.title_unique', ['model' => trans('models.question')]),
             'question_type.in' => trans('messages.validation.question_type_in', ['model' => trans('models.question')]),
+            'input_format.required' => trans('messages.validation.input_format_required'),
+            'input_format.prohibited' => trans('messages.validation.input_format_prohibited'),
+            'output_format.required' => trans('messages.validation.output_format_required'),
+            'output_format.prohibited' => trans('messages.validation.output_format_prohibited'),
             'difficulty.in' => trans('messages.validation.difficulty_in', ['model' => trans('models.question')]),
             'tags.*.exists' => trans('messages.validation.tag_not_found'),
             'companies.*.exists' => trans('messages.validation.company_not_found'),

@@ -148,6 +148,11 @@ class QuestionService extends BaseService
         if ($targetType !== 'sql') {
             $data['schema_sql'] = null;
         }
+
+        if ($targetType !== 'cp') {
+            $data['input_format'] = null;
+            $data['output_format'] = null;
+        }
         unset(
             $data['tags'],
             $data['companies'],

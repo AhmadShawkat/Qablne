@@ -129,6 +129,7 @@ Route::middleware('auth:sanctum')->prefix('admin')->group(function () {
     Route::delete('/questions/{question}', [QuestionController::class, 'destroy']);
 
     // Test cases (admin only)
+    Route::get('/questions/{question}/test-cases', [TestCaseController::class, 'index']);
     Route::post('/questions/{question}/test-cases', [TestCaseController::class, 'store']);
     Route::delete('/test-cases/{test_case}', [TestCaseController::class, 'destroy']);
 });
