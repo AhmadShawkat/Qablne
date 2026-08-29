@@ -21,6 +21,7 @@ class QuestionDetailResource extends JsonResource
                 ? $this->question_type->value
                 : (string) $this->question_type,
             'statement' => (string) $this->statement,
+            'constraints' => $this->constraints,
             'input_format' => $this->input_format,
             'output_format' => $this->output_format,
             'schema_sql' => $this->schema_sql,
@@ -45,6 +46,7 @@ class QuestionDetailResource extends JsonResource
                     'display_name' => (string) $questionLanguage->language->display_name,
                     'version' => (string) $questionLanguage->language->version,
                     'source_file_name' => (string) $questionLanguage->language->source_file_name,
+                    'starter_code' => $questionLanguage->starter_code,
                 ])->values()->all(), []),
             'allowed_languages' => $this->whenLoaded(
                 'questionLanguages',

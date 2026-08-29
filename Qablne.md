@@ -26,10 +26,7 @@
 
 TechHire has two main features:
 
-**Problem Bank** — A curated library of coding problems, judged **in-platform** using a self-hosted [Piston](https://github.com/engineer-man/piston) code execution sandbox. Students write and submit code directly on the platform — no redirect to a third-party judge. Problems come in three types:
-- **CP** (competitive programming) — classic stdin/stdout problems, judged against hidden test cases.
-- **OOP** — students implement a class/interface; a platform-authored driver program exercises it and its output is judged the same way as CP.
-- **SQL** — students write a query against a schema; the result set is judged against an expected result set (not raw text diffing).
+**Problem Bank** — A curated library of coding problems, judged **in-platform** using a self-hosted [Piston](https://github.com/engineer-man/piston) code execution sandbox. Authenticated accounts write and submit code directly on the platform — no redirect to a third-party judge. Questions can be authored as CP, OOP, or SQL, but the current submission and grading contract supports **CP only**. OOP and SQL submission attempts are rejected with HTTP 422 until their grading strategies are implemented.
 
 **Interview Marketplace** — Students browse and book paid one-on-one technical interviews with verified providers (senior engineers, tech leads). Payment is handled externally between student and provider. The platform manages scheduling, status, and meeting links.
 
@@ -62,15 +59,27 @@ Every public registration starts with the `user` role. A regular user becomes a
 `provider` only after completing the provider profile; public registration never
 accepts a role selection. `admin` is assigned only through an administrative flow.
 
+`Student` is a product persona, not a stored authentication role. Problem-solving
+permissions are cumulative across the three stored roles: a provider retains every
+standard authenticated-member problem-solving capability, and an admin also retains
+those capabilities alongside separately protected management permissions.
+
+Therefore `user`, `provider`, and `admin` accounts can all browse and view questions,
+create CP submissions, poll submissions they are allowed to view, list only their own
+per-question submission history, and retrieve only their own solved-problem progress.
+Provider and admin attempts are recorded against their own `users.id`; changing role
+does not merge progress with another account. Question creation, update, deletion, and
+other administrative management actions remain admin-only.
+
 ---
 
 ## 4. Core Flows
 
 ### 4.1 Problem Solving Flow
 
-This platform runs its **own judge**, powered by a self-hosted Piston instance (Docker). Piston only executes code and returns stdout/stderr/exit info — the platform owns all judging logic (test case comparison, verdicts, driver harnesses, result-set comparison for SQL).
+This platform runs its **own judge**, powered by a self-hosted Piston instance (Docker). Piston only executes code and returns stdout/stderr/exit info — the platform owns the supported CP judging logic, including test-case comparison and verdict mapping.
 
-**Question types**: `cp`, `oop`, `sql` — see `questions.question_type` in the schema below. Each type uses a different judging strategy but shares the same `submissions` pipeline.
+**Question types**: `cp`, `oop`, `sql` — see `questions.question_type` in the schema below. Only `cp` currently enters the submissions pipeline. OOP and SQL are authoring contracts for planned grading strategies and cannot currently be submitted.
 
 ```
 [Admin]
@@ -86,31 +95,26 @@ This platform runs its **own judge**, powered by a self-hosted Piston instance (
        - sql:    expected_result (serialized expected row set)
      Each test case can be marked is_sample (shown to student) or hidden (used for grading only)
 
-[Student]
-  1. Registers on the platform
+[Authenticated problem solver: user, provider, or admin]
+  1. Authenticates with an account
   2. Browses problems on the platform (sees title, difficulty, tags, companies, type)
   3. Opens a problem → writes code directly in an in-browser editor
-  4. Clicks "Submit" → platform creates a `submissions` row (status = 'pending')
+  4. Submits a CP solution → platform creates an account-owned `submissions` row
+     (status = 'pending')
 
 [Backend — async grading job]
   5. Queued job picks up the submission
-  6. Builds the Piston request based on question_type:
-       - cp:  files = [student code]; stdin = test_case.input
-       - oop: files = [student code, driver_code]; stdin = test_case.input (if any)
-       - sql: files = [schema_sql + student query, concatenated]; run via sqlite3 runtime
+  6. Builds the CP Piston request: files = [submitted code]; stdin = test_case.input
   7. Calls self-hosted Piston: POST http://piston:2000/api/v2/execute
   8. For each test case:
-       - cp/oop: compare Piston's stdout to test_case.expected_output (exact or trimmed match)
-       - sql:    parse the result set from stdout and compare as a set of rows
-                 against test_case.expected_result (not raw string diff — row order
-                 only matters if the problem requires ORDER BY)
+       - compare Piston's trimmed stdout to test_case.expected_output
   9. Aggregates verdict across all test cases:
        'accepted' only if every test case passes
        otherwise the first failing reason: 'wrong_answer' | 'compile_error' |
        'runtime_error' | 'tle' (run_timeout exceeded) | 'mle' (run_memory_limit exceeded)
  10. Updates submissions.status, time_ms, memory_kb
- 11. If 'accepted' and this is the student's first accepted submission for this question →
-     insert into user_solved_questions
+ 11. If 'accepted' and this is the account's first accepted submission for this question →
+     insert into user_solved_questions for the same users.id
 ```
 
 > **Piston is self-hosted, not the public API.** As of Feb 2026 the public Piston API
@@ -118,14 +122,9 @@ This platform runs its **own judge**, powered by a self-hosted Piston instance (
 > Docker (`docker-compose up piston_api`), install the language packages you need
 > (`java`, `cpp`, `python`, `sqlite3`, etc.), and point the backend at your own instance.
 
-> **Why not raw string diffing for SQL**: column order, row order (unless the problem
-> requires `ORDER BY`), and whitespace differences can make a logically correct query
-> fail a naive text comparison. Compare parsed row sets instead.
-
-> **Compile errors vs wrong answers (OOP)**: if a student's class doesn't match the
-> expected method signatures, Piston's compile stage will fail before `run` ever
-> executes. Surface this as a distinct `compile_error` verdict so students know it's a
-> signature mismatch, not failed logic.
+> **Planned grading only:** OOP still needs a language-aware driver harness strategy,
+> and SQL still needs structured row-set comparison rather than stdout string
+> comparison. Neither question type is accepted by the current submission endpoint.
 
 > **Concurrency**: grading runs through Laravel queued jobs so submission spikes (e.g.
 > many students submitting during a class) don't block the web server or overwhelm the
@@ -660,15 +659,15 @@ header read from the `XSRF-TOKEN` cookie.
 |--------|----------------------------------|----------------------------------------------------------------|----------|
 | GET    | `/api/questions`                | List problems (filter: tag, difficulty, company, type)      | Auth     |
 | GET    | `/api/questions/{id}`           | Single problem detail + tags + companies + sample test cases | Auth     |
-| GET    | `/api/questions/solved`         | List all problems solved by current user                    | User     |
+| GET    | `/api/questions/solved`         | List problems solved by the authenticated account           | Auth     |
 
 ### Submissions
 
 | Method | Endpoint                           | Description                                                                | Access  |
 |--------|-------------------------------------|-------------------------------------------------------------------------------|---------|
-| POST   | `/api/questions/{id}/submissions`  | Submit code for grading — creates a `submissions` row, queues grading job | User    |
-| GET    | `/api/submissions/{id}`            | Poll submission status/verdict (pending → running → final)                | User    |
-| GET    | `/api/questions/{id}/submissions`  | List current user's past submissions for this question                    | User    |
+| POST   | `/api/questions/{id}/submissions`  | Submit CP code under the authenticated account and queue grading          | Auth    |
+| GET    | `/api/submissions/{id}`            | Poll an owned submission; admins may inspect any individual submission    | Auth    |
+| GET    | `/api/questions/{id}/submissions`  | List only the authenticated account's submissions for this question       | Auth    |
 
 ### Reference data
 

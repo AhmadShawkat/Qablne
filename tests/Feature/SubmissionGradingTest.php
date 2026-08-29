@@ -15,6 +15,12 @@ use Illuminate\Support\Facades\Http;
 
 uses(RefreshDatabase::class);
 
+dataset('solving account roles', [
+    'user' => [UserRole::User],
+    'provider' => [UserRole::Provider],
+    'admin' => [UserRole::Admin],
+]);
+
 beforeEach(function () {
     config(['services.piston.base_url' => 'http://piston:2000']);
 
@@ -39,7 +45,8 @@ beforeEach(function () {
     ]);
 });
 
-it('accepts a submission that passes every test and records its first solve', function () {
+it('accepts a submission and records progress for every authenticated role', function (UserRole $role) {
+    $this->student->update(['role' => $role]);
     TestCase::factory()->create([
         'question_id' => $this->question->id,
         'input' => 'first',
@@ -97,6 +104,51 @@ it('accepts a submission that passes every test and records its first solve', fu
         && $request['run_timeout'] === 2500
         && $request['run_memory_limit'] === 64 * 1024 * 1024
     );
+})->with('solving account roles');
+
+it('keeps solved progress idempotent after repeated accepted submissions', function () {
+    TestCase::factory()->create([
+        'question_id' => $this->question->id,
+        'input' => 'value',
+        'expected_output' => 'value',
+    ]);
+    $laterSubmission = Submission::factory()->create([
+        'user_id' => $this->student->id,
+        'question_id' => $this->question->id,
+        'language_id' => $this->language->id,
+        'source_code' => 'print(input())',
+    ]);
+
+    Http::preventStrayRequests();
+    Http::fake([
+        'http://piston:2000/api/v2/execute' => Http::sequence()
+            ->push(['run' => [
+                'stdout' => "value\n",
+                'stderr' => '',
+                'code' => 0,
+                'signal' => null,
+                'message' => null,
+                'status' => null,
+            ]])
+            ->push(['run' => [
+                'stdout' => "value\n",
+                'stderr' => '',
+                'code' => 0,
+                'signal' => null,
+                'message' => null,
+                'status' => null,
+            ]]),
+    ]);
+
+    app(SubmissionService::class)->grade($this->submission);
+    app(SubmissionService::class)->grade($laterSubmission);
+
+    $this->assertDatabaseCount('user_solved_questions', 1);
+    $this->assertDatabaseHas('user_solved_questions', [
+        'user_id' => $this->student->id,
+        'question_id' => $this->question->id,
+        'submission_id' => $this->submission->id,
+    ]);
 });
 
 it('stops at the first wrong answer and records the failed test case', function () {
@@ -154,6 +206,11 @@ it('maps Piston execution failures to submission verdicts', function (
     expect($graded->status)->toBe($expectedStatus)
         ->and($graded->failed_test_case_id)->toBe($testCase->id)
         ->and($graded->stderr)->toBe($expectedError);
+
+    $this->assertDatabaseMissing('user_solved_questions', [
+        'user_id' => $this->student->id,
+        'question_id' => $this->question->id,
+    ]);
 })->with([
     'compile error' => [
         ['compile' => [
@@ -214,4 +271,9 @@ it('marks a submission when its queued grading job fails', function () {
     expect($this->submission->refresh()->status)->toBe(SubmissionStatus::RuntimeError)
         ->and($this->submission->stderr)
         ->toBe('The grading service could not process this submission.');
+
+    $this->assertDatabaseMissing('user_solved_questions', [
+        'user_id' => $this->student->id,
+        'question_id' => $this->question->id,
+    ]);
 });

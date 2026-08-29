@@ -6,56 +6,94 @@ use App\Models\Language;
 use App\Models\Question;
 use App\Models\Submission;
 use App\Models\User;
-use Database\Seeders\AdminUserSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
 
-// php artisan test --filter=SubmissionTest
 uses(RefreshDatabase::class);
 
+dataset('submission-capable roles', [
+    'user' => [UserRole::User],
+    'provider' => [UserRole::Provider],
+    'admin' => [UserRole::Admin],
+]);
+
+dataset('non-admin submission roles', [
+    'user' => [UserRole::User],
+    'provider' => [UserRole::Provider],
+]);
+
+dataset('unsupported submission role and type combinations', [
+    'user OOP' => [UserRole::User, 'oop'],
+    'user SQL' => [UserRole::User, 'sql'],
+    'provider OOP' => [UserRole::Provider, 'oop'],
+    'provider SQL' => [UserRole::Provider, 'sql'],
+    'admin OOP' => [UserRole::Admin, 'oop'],
+    'admin SQL' => [UserRole::Admin, 'sql'],
+]);
+
 beforeEach(function () {
-    $this->seed(AdminUserSeeder::class);
-    $this->admin = User::where('email', 'qablne@gmail.com')->first();
-    $this->student = User::factory()->create(['role' => UserRole::User->value]);
     $this->question = Question::factory()->create();
     $this->language = Language::factory()->create();
     $this->question->questionLanguages()->create([
         'language_id' => $this->language->id,
     ]);
+    $this->submissionKeys = [
+        'id',
+        'question_id',
+        'language_id',
+        'source_code',
+        'status',
+        'time_ms',
+        'memory_kb',
+        'stderr',
+        'created_at',
+    ];
 });
 
-it('allows a student to create a submission', function () {
+it('allows every authenticated role to create its own CP submission', function (UserRole $role) {
     Queue::fake();
+    $actor = User::factory()->create(['role' => $role]);
 
-    $payload = [
-        'language_id' => $this->language->id,
-        'source_code' => 'print("hello")',
-    ];
-
-    $this->actingAs($this->student)
-        ->postJson("/api/questions/{$this->question->id}/submissions", $payload)
+    $response = $this->actingAs($actor)
+        ->postJson("/api/questions/{$this->question->id}/submissions", [
+            'language_id' => $this->language->id,
+            'source_code' => 'print("hello")',
+        ])
         ->assertCreated()
         ->assertJson(['success' => true])
         ->assertJsonPath('data.status', 'pending');
 
-    $this->assertDatabaseHas('submissions', [
-        'question_id' => $this->question->id,
-        'user_id' => $this->student->id,
-        'language_id' => $this->language->id,
-    ]);
+    expect(array_keys($response->json('data')))->toBe($this->submissionKeys);
 
-    $submission = Submission::where('user_id', $this->student->id)->firstOrFail();
+    $submission = Submission::where('user_id', $actor->id)->firstOrFail();
+
+    expect($submission->question_id)->toBe($this->question->id)
+        ->and($submission->language_id)->toBe($this->language->id);
+
     Queue::assertPushed(
         GradingJob::class,
         fn (GradingJob $job) => $job->submission->is($submission)
     );
+})->with('submission-capable roles');
+
+it('rejects unauthenticated submission creation', function () {
+    Queue::fake();
+
+    $this->postJson("/api/questions/{$this->question->id}/submissions", [
+        'language_id' => $this->language->id,
+        'source_code' => 'print("hello")',
+    ])->assertUnauthorized();
+
+    $this->assertDatabaseCount('submissions', 0);
+    Queue::assertNothingPushed();
 });
 
-it('rejects a language that is not enabled for the question', function () {
+it('rejects a language that is not enabled for the question for every role', function (UserRole $role) {
     Queue::fake();
+    $actor = User::factory()->create(['role' => $role]);
     $otherLanguage = Language::factory()->create();
 
-    $this->actingAs($this->student)
+    $this->actingAs($actor)
         ->postJson("/api/questions/{$this->question->id}/submissions", [
             'language_id' => $otherLanguage->id,
             'source_code' => 'print("hello")',
@@ -65,13 +103,14 @@ it('rejects a language that is not enabled for the question', function () {
 
     $this->assertDatabaseCount('submissions', 0);
     Queue::assertNothingPushed();
-});
+})->with('submission-capable roles');
 
-it('rejects an inactive language', function () {
+it('rejects an inactive language for every role', function (UserRole $role) {
     Queue::fake();
+    $actor = User::factory()->create(['role' => $role]);
     $this->language->update(['is_active' => false]);
 
-    $this->actingAs($this->student)
+    $this->actingAs($actor)
         ->postJson("/api/questions/{$this->question->id}/submissions", [
             'language_id' => $this->language->id,
             'source_code' => 'print("hello")',
@@ -81,98 +120,139 @@ it('rejects an inactive language', function () {
 
     $this->assertDatabaseCount('submissions', 0);
     Queue::assertNothingPushed();
-});
+})->with('submission-capable roles');
 
-it('rejects question types that are not supported by the CP grader', function () {
+it('rejects unsupported OOP and SQL submissions for every role', function (
+    UserRole $role,
+    string $questionType
+) {
     Queue::fake();
-    $this->question->update(['question_type' => 'oop']);
+    $actor = User::factory()->create(['role' => $role]);
+    $this->question->update(['question_type' => $questionType]);
 
-    $this->actingAs($this->student)
+    $this->actingAs($actor)
         ->postJson("/api/questions/{$this->question->id}/submissions", [
             'language_id' => $this->language->id,
-            'source_code' => 'class Solution {}',
+            'source_code' => 'unsupported submission',
         ])
         ->assertUnprocessable()
         ->assertJsonValidationErrors('question');
 
     $this->assertDatabaseCount('submissions', 0);
     Queue::assertNothingPushed();
-});
+})->with('unsupported submission role and type combinations');
 
-it('does not allow a non-student to create a submission', function () {
-    $this->actingAs($this->admin)
+it('preserves required field validation for every role', function (UserRole $role) {
+    $actor = User::factory()->create(['role' => $role]);
+
+    $this->actingAs($actor)
+        ->postJson("/api/questions/{$this->question->id}/submissions", [])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['language_id', 'source_code']);
+})->with('submission-capable roles');
+
+it('does not accept piston language in place of language id', function () {
+    $actor = User::factory()->create(['role' => UserRole::User]);
+
+    $this->actingAs($actor)
         ->postJson("/api/questions/{$this->question->id}/submissions", [
-            'language_id' => $this->language->id,
+            'piston_language' => $this->language->piston_language,
             'source_code' => 'print("hello")',
         ])
-        ->assertForbidden();
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('language_id');
 });
 
-it('validates required fields on create', function () {
-    $this->actingAs($this->student)
-        ->postJson("/api/questions/{$this->question->id}/submissions", [])
-        ->assertStatus(422)
-        ->assertJsonValidationErrors(['language_id', 'source_code']);
+it('lists only the authenticated accounts paginated question history', function (UserRole $role) {
+    $actor = User::factory()->create(['role' => $role]);
+    $otherAccount = User::factory()->create();
+    $ownSubmissions = Submission::factory()->count(3)->create([
+        'user_id' => $actor->id,
+        'question_id' => $this->question->id,
+        'language_id' => $this->language->id,
+    ]);
+    $otherSubmission = Submission::factory()->create([
+        'user_id' => $otherAccount->id,
+        'question_id' => $this->question->id,
+        'language_id' => $this->language->id,
+    ]);
+
+    $response = $this->actingAs($actor)
+        ->getJson("/api/questions/{$this->question->id}/submissions?per_page=2&page=1")
+        ->assertOk()
+        ->assertJson(['success' => true])
+        ->assertJsonCount(2, 'data')
+        ->assertJsonPath('meta.current_page', 1)
+        ->assertJsonPath('meta.per_page', 2)
+        ->assertJsonPath('meta.total', 3)
+        ->assertJsonPath('meta.last_page', 2)
+        ->assertJsonPath('meta.from', 1)
+        ->assertJsonPath('meta.to', 2);
+
+    $returnedIds = collect($response->json('data'))->pluck('id');
+
+    expect($returnedIds->all())->toBe($ownSubmissions->sortByDesc('id')->take(2)->pluck('id')->values()->all())
+        ->and($returnedIds)->not->toContain($otherSubmission->id);
+
+    foreach ($response->json('data') as $submission) {
+        expect(array_keys($submission))->toBe($this->submissionKeys);
+    }
+})->with('submission-capable roles');
+
+it('rejects unauthenticated question submission history access', function () {
+    $this->getJson("/api/questions/{$this->question->id}/submissions")
+        ->assertUnauthorized();
 });
 
-it('allows a student to list his own submissions for a question', function () {
-    Submission::factory()->count(3)->create([
-        'user_id' => $this->student->id,
+it('allows users and providers to view their own individual submission', function (UserRole $role) {
+    $actor = User::factory()->create(['role' => $role]);
+    $submission = Submission::factory()->create([
+        'user_id' => $actor->id,
         'question_id' => $this->question->id,
+        'language_id' => $this->language->id,
     ]);
 
-    $otherStudent = User::factory()->create(['role' => UserRole::User->value]);
-    Submission::factory()->create([
-        'user_id' => $otherStudent->id,
-        'question_id' => $this->question->id,
-    ]);
-
-    $response = $this->actingAs($this->student)
-        ->getJson("/api/questions/{$this->question->id}/submissions")
+    $response = $this->actingAs($actor)
+        ->getJson("/api/submissions/{$submission->id}")
         ->assertOk()
         ->assertJson(['success' => true]);
 
-    expect($response->json('data'))->toHaveCount(3);
-});
+    expect(array_keys($response->json('data')))->toBe($this->submissionKeys);
+})->with('non-admin submission roles');
 
-it('does not allow an admin to list submissions via student endpoint', function () {
-    $this->actingAs($this->admin)
-        ->getJson("/api/questions/{$this->question->id}/submissions")
-        ->assertForbidden();
-});
-
-it('allows a student to view his own submission', function () {
+it('does not allow a non-admin to view another accounts submission', function (UserRole $role) {
+    $actor = User::factory()->create(['role' => $role]);
     $submission = Submission::factory()->create([
-        'user_id' => $this->student->id,
+        'user_id' => User::factory(),
         'question_id' => $this->question->id,
+        'language_id' => $this->language->id,
     ]);
 
-    $this->actingAs($this->student)
+    $this->actingAs($actor)
+        ->getJson("/api/submissions/{$submission->id}")
+        ->assertForbidden();
+})->with('non-admin submission roles');
+
+it('allows an admin to view any individual submission', function () {
+    $admin = User::factory()->create(['role' => UserRole::Admin]);
+    $submission = Submission::factory()->create([
+        'user_id' => User::factory(),
+        'question_id' => $this->question->id,
+        'language_id' => $this->language->id,
+    ]);
+
+    $this->actingAs($admin)
         ->getJson("/api/submissions/{$submission->id}")
         ->assertOk()
         ->assertJson(['success' => true]);
 });
 
-it('does not allow a student to view another student\'s submission', function () {
-    $otherStudent = User::factory()->create(['role' => UserRole::User->value]);
+it('rejects unauthenticated individual submission access', function () {
     $submission = Submission::factory()->create([
-        'user_id' => $otherStudent->id,
         'question_id' => $this->question->id,
+        'language_id' => $this->language->id,
     ]);
 
-    $this->actingAs($this->student)
-        ->getJson("/api/submissions/{$submission->id}")
-        ->assertForbidden();
-});
-
-it('allows an admin to view any submission', function () {
-    $submission = Submission::factory()->create([
-        'user_id' => $this->student->id,
-        'question_id' => $this->question->id,
-    ]);
-
-    $this->actingAs($this->admin)
-        ->getJson("/api/submissions/{$submission->id}")
-        ->assertOk()
-        ->assertJson(['success' => true]);
+    $this->getJson("/api/submissions/{$submission->id}")
+        ->assertUnauthorized();
 });

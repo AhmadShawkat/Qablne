@@ -24,6 +24,7 @@ class CreateQuestionRequest extends FormRequest
             'title' => ['required', 'string', 'max:255', 'unique:questions,title'],
             'question_type' => ['required', 'string', 'in:cp,oop,sql'],
             'statement' => ['required', 'string'],
+            'constraints' => ['nullable', 'string'],
             'input_format' => [
                 Rule::requiredIf($type === 'cp'),
                 Rule::prohibitedIf($type !== 'cp'),
@@ -95,6 +96,7 @@ class CreateQuestionRequest extends FormRequest
                 'nullable',
                 'string',
             ],
+            'languages.*.starter_code' => ['nullable', 'string'],
         ];
     }
 

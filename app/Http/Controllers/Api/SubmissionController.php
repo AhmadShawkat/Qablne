@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\CreateSubmissionRequest;
+use App\Http\Resources\SubmissionResource;
 use App\Jobs\GradingJob;
 use App\Models\Question;
 use App\Models\Submission;
@@ -27,7 +28,13 @@ class SubmissionController extends Controller
         $submissions = $question->submissions()
             ->where('user_id', $user->id)
             ->orderByDesc('created_at')
+            ->orderByDesc('id')
             ->paginate($this->perPage(request()));
+
+        $submissions->through(
+            fn (Submission $submission) => SubmissionResource::make($submission)
+                ->resolve(request())
+        );
 
         return $this->success(
             $submissions,
@@ -47,7 +54,7 @@ class SubmissionController extends Controller
         GradingJob::dispatch($submission);
 
         return $this->created(
-            $submission,
+            SubmissionResource::make($submission)->resolve($request),
             trans('messages.created', ['model' => trans('models.submission')])
         );
     }
@@ -57,7 +64,7 @@ class SubmissionController extends Controller
         $this->authorize('view', $submission);
 
         return $this->success(
-            $submission,
+            SubmissionResource::make($submission)->resolve(request()),
             trans('messages.retrieved', ['model' => trans('models.submission')])
         );
     }

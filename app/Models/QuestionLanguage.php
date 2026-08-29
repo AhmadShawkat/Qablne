@@ -16,6 +16,7 @@ class QuestionLanguage extends Model
         'question_id',
         'language_id',
         'driver_code',
+        'starter_code',
     ];
 
     public function language(): BelongsTo
