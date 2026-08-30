@@ -154,6 +154,11 @@ Route::middleware('auth:sanctum')->prefix('questions/{question}/submissions')->g
     Route::post('', [SubmissionController::class, 'store']);
 });
 
+Route::middleware('auth:sanctum')->post(
+    'questions/{question}/run',
+    [SubmissionController::class, 'run']
+);
+
 // ─── Appointments ─────────────────────────────────────────────────
 Route::middleware('auth:sanctum')->prefix('appointments')->group(function () {
     Route::get('', [AppointmentController::class, 'index']);

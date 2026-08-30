@@ -101,6 +101,8 @@ This platform runs its **own judge**, powered by a self-hosted Piston instance (
   3. Opens a problem → writes code directly in an in-browser editor
   4. Submits a CP solution → platform creates an account-owned `submissions` row
      (status = 'pending')
+  4a. May run code against exposed sample cases synchronously without creating a
+      submission or solved-progress record
 
 [Backend — async grading job]
   5. Queued job picks up the submission
@@ -439,9 +441,9 @@ CREATE TABLE submissions (
     id            BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     user_id       BIGINT UNSIGNED NOT NULL,
     question_id   BIGINT UNSIGNED NOT NULL,
-    language      VARCHAR(30) NOT NULL,
-    -- The Piston language/version the student submitted in, e.g. 'python', 'java'
-    -- Unused (or 'sql') for question_type = 'sql'
+    language_id   BIGINT UNSIGNED NOT NULL,
+    -- Authoritative language/version reference. Clients send this numeric ID;
+    -- legacy language and language_version strings are not stored on submissions.
     source_code   MEDIUMTEXT NOT NULL,
     status        ENUM(
                     'pending',        -- queued, not yet graded
@@ -463,6 +465,7 @@ CREATE TABLE submissions (
 
     FOREIGN KEY (user_id)              REFERENCES users(id)       ON DELETE CASCADE,
     FOREIGN KEY (question_id)          REFERENCES questions(id)   ON DELETE CASCADE,
+    FOREIGN KEY (language_id)          REFERENCES languages(id)   ON DELETE RESTRICT,
     FOREIGN KEY (failed_test_case_id)  REFERENCES test_cases(id)  ON DELETE SET NULL
 );
 ```
@@ -666,8 +669,51 @@ header read from the `XSRF-TOKEN` cookie.
 | Method | Endpoint                           | Description                                                                | Access  |
 |--------|-------------------------------------|-------------------------------------------------------------------------------|---------|
 | POST   | `/api/questions/{id}/submissions`  | Submit CP code under the authenticated account and queue grading          | Auth    |
+| POST   | `/api/questions/{id}/run`          | Run CP code synchronously against exposed samples only                    | Auth    |
 | GET    | `/api/submissions/{id}`            | Poll an owned submission; admins may inspect any individual submission    | Auth    |
 | GET    | `/api/questions/{id}/submissions`  | List only the authenticated account's submissions for this question       | Auth    |
+
+Both submission creation and sample execution accept only `language_id` and
+`source_code`; source code is limited to 65,535 characters. `piston_language`,
+`driver_code`, and arbitrary account IDs are not sample-run inputs. The selected
+language must be active and attached to the CP question.
+
+`POST /api/questions/{id}/run` executes only `test_cases.is_sample = TRUE` rows,
+in stable ID order, using the question's Piston time and memory limits and the same
+trimmed-output comparison and verdict mapping as asynchronous grading. It returns
+HTTP 200 with `accepted`, `wrong_answer`, `compile_error`, `runtime_error`, `tle`,
+or `mle`; `accepted` means only that the exposed samples passed. The endpoint never
+creates a `submissions` row, enters submission history, or changes
+`user_solved_questions`.
+
+```json
+{
+  "success": true,
+  "message": "Sample run completed.",
+  "data": {
+    "question_id": 1,
+    "language_id": 6,
+    "status": "accepted",
+    "passed_count": 1,
+    "total_count": 1,
+    "time_ms": 18,
+    "memory_kb": 2048,
+    "stderr": null,
+    "test_cases": [
+      {
+        "sample_test_case_id": 31,
+        "status": "accepted",
+        "input": "2 2",
+        "expected_output": "4",
+        "actual_output": "4\n",
+        "time_ms": 18,
+        "memory_kb": 2048,
+        "stderr": null
+      }
+    ]
+  }
+}
+```
 
 ### Reference data
 

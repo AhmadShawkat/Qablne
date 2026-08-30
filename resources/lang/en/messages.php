@@ -7,6 +7,8 @@ return [
     'created' => ':model created successfully',
     'updated' => ':model updated successfully',
     'deleted' => ':model deleted successfully',
+    'sample_run_completed' => 'Sample run completed.',
+    'sample_run_unavailable' => 'The sample execution service is unavailable.',
     'models' => [
         'company_question' => 'Company–Question Link',
     ],
@@ -93,6 +95,12 @@ return [
         'language_not_applicable' => 'Language :id cannot be used for :type questions.',
         'source_code_required' => 'The :model source code is required.',
         'source_code_string' => 'The :model source code must be text.',
+        'source_code_max' => 'The :model source code may not be longer than :max characters.',
         'submission_question_type_unsupported' => 'Submissions are currently supported for CP questions only.',
+        'sample_run_question_type_unsupported' => 'Sample runs are currently supported for CP questions only.',
+        'sample_run_no_samples' => 'This question has no sample test cases configured.',
+        'sample_run_user_id_prohibited' => 'A sample run cannot target another user.',
+        'sample_run_piston_language_prohibited' => 'Use language_id to select a language.',
+        'sample_run_driver_code_prohibited' => 'Driver code cannot be supplied for a sample run.',
     ],
 ];

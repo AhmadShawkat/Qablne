@@ -76,6 +76,38 @@ it('allows every authenticated role to create its own CP submission', function (
     );
 })->with('submission-capable roles');
 
+it('accepts the frontend language id and source code request with the established shape', function () {
+    Queue::fake();
+    $actor = User::factory()->create(['role' => UserRole::User]);
+    $sourceCode = <<<'CPP'
+#include <bits/stdc++.h>
+using namespace std;
+int main() {
+    int x, y;
+    cin >> x >> y;
+    cout << x + y;
+}
+CPP;
+
+    $response = $this->actingAs($actor)
+        ->postJson("/api/questions/{$this->question->id}/submissions", [
+            'language_id' => $this->language->id,
+            'source_code' => $sourceCode,
+        ])
+        ->assertCreated()
+        ->assertJsonPath('data.language_id', $this->language->id)
+        ->assertJsonPath('data.source_code', $sourceCode)
+        ->assertJsonPath('data.status', 'pending');
+
+    expect(array_keys($response->json('data')))->toBe($this->submissionKeys);
+    $this->assertDatabaseHas('submissions', [
+        'user_id' => $actor->id,
+        'question_id' => $this->question->id,
+        'language_id' => $this->language->id,
+        'source_code' => $sourceCode,
+    ]);
+});
+
 it('rejects unauthenticated submission creation', function () {
     Queue::fake();
 
@@ -150,6 +182,18 @@ it('preserves required field validation for every role', function (UserRole $rol
         ->assertUnprocessable()
         ->assertJsonValidationErrors(['language_id', 'source_code']);
 })->with('submission-capable roles');
+
+it('rejects source code over the shared execution limit', function () {
+    $actor = User::factory()->create(['role' => UserRole::User]);
+
+    $this->actingAs($actor)
+        ->postJson("/api/questions/{$this->question->id}/submissions", [
+            'language_id' => $this->language->id,
+            'source_code' => str_repeat('x', 65_536),
+        ])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('source_code');
+});
 
 it('does not accept piston language in place of language id', function () {
     $actor = User::factory()->create(['role' => UserRole::User]);

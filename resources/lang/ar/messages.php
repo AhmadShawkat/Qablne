@@ -7,6 +7,8 @@ return [
     'created' => 'تم إنشاء :model بنجاح',
     'updated' => 'تم تحديث :model بنجاح',
     'deleted' => 'تم حذف :model بنجاح',
+    'sample_run_completed' => 'اكتمل تشغيل الأمثلة.',
+    'sample_run_unavailable' => 'خدمة تشغيل الأمثلة غير متاحة.',
     'models' => [
         'company_question' => 'رابط الشركة والسؤال',
     ],
@@ -93,6 +95,12 @@ return [
         'language_not_applicable' => 'لا يمكن استخدام اللغة :id لأسئلة :type.',
         'source_code_required' => 'كود المصدر لـ :model مطلوب.',
         'source_code_string' => 'يجب أن يكون كود المصدر لـ :model نصاً.',
+        'source_code_max' => 'يجب ألا يتجاوز كود المصدر لـ :model عدد :max حرفاً.',
         'submission_question_type_unsupported' => 'الإرسال مدعوم حالياً لأسئلة CP فقط.',
+        'sample_run_question_type_unsupported' => 'تشغيل الأمثلة مدعوم حالياً لأسئلة CP فقط.',
+        'sample_run_no_samples' => 'لا توجد حالات اختبار نموذجية مضبوطة لهذا السؤال.',
+        'sample_run_user_id_prohibited' => 'لا يمكن توجيه تشغيل المثال إلى مستخدم آخر.',
+        'sample_run_piston_language_prohibited' => 'استخدم language_id لاختيار اللغة.',
+        'sample_run_driver_code_prohibited' => 'لا يمكن إرسال كود التشغيل مع تشغيل المثال.',
     ],
 ];
