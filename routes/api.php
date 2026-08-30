@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\CompanyController;
 use App\Http\Controllers\Api\CompanyQuestionController;
 use App\Http\Controllers\Api\CountryController;
+use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\LanguageController;
 use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\ProviderController;
@@ -64,6 +65,9 @@ Route::middleware('auth:sanctum')->prefix('countries')->group(function () {
 });
 
 Route::middleware('auth:sanctum')->get('/languages', [LanguageController::class, 'index']);
+
+// ─── Dashboard (own progress; any authenticated role) ───────────────
+Route::middleware('auth:sanctum')->get('/dashboard/progress', [DashboardController::class, 'progress']);
 
 Route::middleware('auth:sanctum')->prefix('profiles')->group(function () {
     Route::get('', [ProfileController::class, 'show']);

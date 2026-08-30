@@ -7,6 +7,7 @@ return [
     'created' => ':model created successfully',
     'updated' => ':model updated successfully',
     'deleted' => ':model deleted successfully',
+    'progress_retrieved' => 'Progress retrieved successfully',
     'sample_run_completed' => 'Sample run completed.',
     'sample_run_unavailable' => 'The sample execution service is unavailable.',
     'models' => [
