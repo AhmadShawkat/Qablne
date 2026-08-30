@@ -13,6 +13,10 @@ use RuntimeException;
 
 class PistonService
 {
+    private const DEFAULT_COMPILE_TIMEOUT_MS = 10_000;
+
+    private const HTTP_TIMEOUT_OVERHEAD_SECONDS = 5;
+
     public function getLanguages(): array
     {
         $response = Http::baseUrl((string) config('services.piston.base_url'))
@@ -45,12 +49,15 @@ class PistonService
         TestCase $testCase
     ): array {
         $timeLimitMs = (int) ($question->time_limit_ms ?? 3000);
+        $compileTimeoutMs = $this->compileTimeoutMs();
         $memoryLimitBytes = (int) ($question->memory_limit_mb ?? 256) * 1024 * 1024;
+        $httpTimeoutSeconds = (int) ceil(($compileTimeoutMs + $timeLimitMs) / 1000)
+            + self::HTTP_TIMEOUT_OVERHEAD_SECONDS;
 
         try {
             $response = Http::baseUrl((string) config('services.piston.base_url'))
                 ->acceptJson()
-                ->timeout(max(10, (int) ceil($timeLimitMs / 1000) + 5))
+                ->timeout($httpTimeoutSeconds)
                 ->post('/api/v2/execute', [
                     'language' => $language->piston_language,
                     'version' => $language->version,
@@ -62,9 +69,9 @@ class PistonService
                     'stdin' => $testCase->input ?? '',
                     'args' => [],
                     'run_timeout' => $timeLimitMs,
-                    'compile_timeout' => $timeLimitMs,
+                    'compile_timeout' => $compileTimeoutMs,
                     'run_cpu_time' => $timeLimitMs,
-                    'compile_cpu_time' => $timeLimitMs,
+                    'compile_cpu_time' => $compileTimeoutMs,
                     'compile_memory_limit' => $memoryLimitBytes,
                     'run_memory_limit' => $memoryLimitBytes,
                 ]);
@@ -89,5 +96,18 @@ class PistonService
         }
 
         return $response->json();
+    }
+
+    private function compileTimeoutMs(): int
+    {
+        $configuredTimeout = filter_var(
+            config('services.piston.compile_timeout_ms'),
+            FILTER_VALIDATE_INT,
+            ['options' => ['min_range' => 1]]
+        );
+
+        return $configuredTimeout === false
+            ? self::DEFAULT_COMPILE_TIMEOUT_MS
+            : $configuredTimeout;
     }
 }

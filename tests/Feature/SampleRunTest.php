@@ -23,7 +23,10 @@ dataset('unsupported sample-run question types', [
 ]);
 
 beforeEach(function () {
-    config(['services.piston.base_url' => 'http://piston:2000']);
+    config([
+        'services.piston.base_url' => 'http://piston:2000',
+        'services.piston.compile_timeout_ms' => 10_000,
+    ]);
 
     $this->question = Question::factory()->create([
         'time_limit_ms' => 2500,
@@ -104,6 +107,9 @@ it('allows every stored role to run exposed CP samples synchronously', function 
         && $request['files'][0]['content'] === $this->payload['source_code']
         && $request['stdin'] === '2 2'
         && $request['run_timeout'] === 2500
+        && $request['compile_timeout'] === 10_000
+        && $request['run_cpu_time'] === 2500
+        && $request['compile_cpu_time'] === 10_000
         && $request['run_memory_limit'] === 64 * 1024 * 1024
     );
 })->with('sample-run capable roles');
