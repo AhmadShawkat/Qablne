@@ -7,6 +7,7 @@ return [
     'created' => 'تم إنشاء :model بنجاح',
     'updated' => 'تم تحديث :model بنجاح',
     'deleted' => 'تم حذف :model بنجاح',
+    'progress_retrieved' => 'تم استرجاع التقدم بنجاح',
     'sample_run_completed' => 'اكتمل تشغيل الأمثلة.',
     'sample_run_unavailable' => 'خدمة تشغيل الأمثلة غير متاحة.',
     'models' => [
