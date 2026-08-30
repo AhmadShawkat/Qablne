@@ -10,6 +10,8 @@ use Illuminate\Validation\Validator;
 
 class CreateSubmissionRequest extends FormRequest
 {
+    public const MAX_SOURCE_CODE_LENGTH = 65_535;
+
     public function authorize(): bool
     {
         return true;
@@ -31,7 +33,7 @@ class CreateSubmissionRequest extends FormRequest
                 Rule::exists('question_language', 'language_id')
                     ->where(fn ($query) => $query->where('question_id', $questionId)),
             ],
-            'source_code' => ['required', 'string'],
+            'source_code' => ['required', 'string', 'max:'.self::MAX_SOURCE_CODE_LENGTH],
         ];
     }
 
@@ -53,6 +55,10 @@ class CreateSubmissionRequest extends FormRequest
             'source_code.string' => trans('messages.validation.source_code_string', [
                 'model' => trans('models.submission'),
             ]),
+            'source_code.max' => trans('messages.validation.source_code_max', [
+                'model' => trans('models.submission'),
+                'max' => self::MAX_SOURCE_CODE_LENGTH,
+            ]),
         ];
     }
 
@@ -65,9 +71,14 @@ class CreateSubmissionRequest extends FormRequest
                 && $question->question_type !== QuestionsType::Cp) {
                 $validator->errors()->add(
                     'question',
-                    trans('messages.validation.submission_question_type_unsupported')
+                    $this->unsupportedQuestionTypeMessage()
                 );
             }
         });
+    }
+
+    protected function unsupportedQuestionTypeMessage(): string
+    {
+        return trans('messages.validation.submission_question_type_unsupported');
     }
 }
