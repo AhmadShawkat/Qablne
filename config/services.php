@@ -37,6 +37,7 @@ return [
 
     'piston' => [
         'base_url' => env('PISTON_URL'),
+        'compile_timeout_ms' => env('PISTON_COMPILE_TIMEOUT_MS', 10_000),
     ],
 
 ];

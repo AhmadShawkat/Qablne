@@ -106,7 +106,9 @@ This platform runs its **own judge**, powered by a self-hosted Piston instance (
 
 [Backend — async grading job]
   5. Queued job picks up the submission
-  6. Builds the CP Piston request: files = [submitted code]; stdin = test_case.input
+  6. Builds the CP Piston request: files = [submitted code]; stdin = test_case.input;
+     run limits come from the question while compilation uses the independent
+     `PISTON_COMPILE_TIMEOUT_MS` service limit (10 seconds by default)
   7. Calls self-hosted Piston: POST http://piston:2000/api/v2/execute
   8. For each test case:
        - compare Piston's trimmed stdout to test_case.expected_output
@@ -395,7 +397,8 @@ CREATE TABLE questions (
     -- 'sql' only: CREATE TABLE + seed INSERT statements, prepended to the
     -- student's query before being run through Piston's sqlite3 runtime.
     time_limit_ms     INT UNSIGNED     DEFAULT 3000,
-    -- Passed to Piston as run_timeout
+    -- Passed to Piston as run_timeout; compilation instead uses the service-level
+    -- PISTON_COMPILE_TIMEOUT_MS setting (10 seconds by default)
     memory_limit_mb   INT UNSIGNED     DEFAULT 256,
     -- Passed to Piston as run_memory_limit (in bytes, convert on send)
     difficulty        ENUM('easy','medium','hard') NOT NULL DEFAULT 'medium',

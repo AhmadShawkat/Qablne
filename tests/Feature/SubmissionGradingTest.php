@@ -22,7 +22,10 @@ dataset('solving account roles', [
 ]);
 
 beforeEach(function () {
-    config(['services.piston.base_url' => 'http://piston:2000']);
+    config([
+        'services.piston.base_url' => 'http://piston:2000',
+        'services.piston.compile_timeout_ms' => 10_000,
+    ]);
 
     $this->student = User::factory()->create(['role' => UserRole::User]);
     $this->question = Question::factory()->create([
@@ -102,6 +105,9 @@ it('accepts a submission and records progress for every authenticated role', fun
         && $request['version'] === '3.12.0'
         && $request['files'][0]['name'] === 'main.py'
         && $request['run_timeout'] === 2500
+        && $request['compile_timeout'] === 10_000
+        && $request['run_cpu_time'] === 2500
+        && $request['compile_cpu_time'] === 10_000
         && $request['run_memory_limit'] === 64 * 1024 * 1024
     );
 })->with('solving account roles');
