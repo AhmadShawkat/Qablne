@@ -35,6 +35,7 @@ class AppointmentResource extends JsonResource
             ],
             'starts_at' => $startsAt->utc()->format('Y-m-d\TH:i:s\Z'),
             'ends_at' => $endsAt->utc()->format('Y-m-d\TH:i:s\Z'),
+            'duration_minutes' => $this->getDurationMinutes(),
             'provider_timezone' => (string) $this->provider->timezone,
             'status' => $this->status instanceof AppointmentStatus
                 ? $this->status->value
@@ -45,6 +46,7 @@ class AppointmentResource extends JsonResource
                 $this->meeting_link
             ),
             'price_at_booking' => (float) $this->price_at_booking,
+            'total_price' => round($this->getTotalCost(), 2),
             'currency' => (string) $this->currency,
             'payment_confirmed' => (bool) $this->payment_confirmed,
             'cancelled_by' => $this->cancelled_by === null ? null : (int) $this->cancelled_by,

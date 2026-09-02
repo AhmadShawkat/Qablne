@@ -14,7 +14,9 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class ProviderAvailabilityService
 {
-    public const SLOT_MINUTES = 60;
+    public const DEFAULT_SLOT_MINUTES = 60;
+
+    public const SUPPORTED_SLOT_MINUTES = [30, 60, 90];
 
     public const BOOKING_RANGE_DAYS = 60;
 
@@ -41,6 +43,7 @@ class ProviderAvailabilityService
         $data['is_recurring'] = $isRecurring;
         $data['start_time'] = $startTime;
         $data['end_time'] = $endTime;
+        $data['slot_duration_minutes'] = (int) ($data['slot_duration_minutes'] ?? self::DEFAULT_SLOT_MINUTES);
         $data['day_of_week'] = $isRecurring ? (int) $data['day_of_week'] : null;
         $data['specific_date'] = $isRecurring ? null : $data['specific_date'];
 
@@ -89,9 +92,7 @@ class ProviderAvailabilityService
         return $availability->delete();
     }
 
-    /**
-     * @return array<int, array<string, string>>
-     */
+    /** @return array<int, array<string, int|string>> */
     public function getAvailableSlots(Provider $provider, string $fromDate, string $toDate): array
     {
         if (! $provider->is_active) {
@@ -113,7 +114,14 @@ class ProviderAvailabilityService
                     });
             })
             ->orderBy('start_time') // Ordered at DB level
-            ->get(['is_recurring', 'day_of_week', 'specific_date', 'start_time', 'end_time']);
+            ->get([
+                'is_recurring',
+                'day_of_week',
+                'specific_date',
+                'start_time',
+                'end_time',
+                'slot_duration_minutes',
+            ]);
 
         $recurringRules = array_fill(0, 7, []);
         $specificRules = [];
@@ -122,6 +130,7 @@ class ProviderAvailabilityService
             $ruleData = [
                 'start_time' => substr($rule->start_time, 0, 5),
                 'end_time' => substr($rule->end_time, 0, 5),
+                'duration_minutes' => (int) $rule->slot_duration_minutes,
             ];
 
             if ($rule->is_recurring) {
@@ -134,20 +143,20 @@ class ProviderAvailabilityService
         $toEnd = CarbonImmutable::createFromFormat('Y-m-d', $toDate, $tz)->endOfDay()->utc();
         $fromStart = CarbonImmutable::createFromFormat('Y-m-d', $fromDate, $tz)->startOfDay()->utc();
 
-        $blockedStarts = Appointment::query()
+        $blockedAppointments = Appointment::query()
             ->where('provider_id', $provider->id)
             ->whereIn('status', [AppointmentStatus::Pending->value, AppointmentStatus::Confirmed->value])
             ->whereNotNull('starts_at')
             ->where('starts_at', '<', $toEnd)
-            ->where('starts_at', '>=', $fromStart)
-            ->get(['starts_at'])
-            ->mapWithKeys(fn (Appointment $appointment) => [
-                $appointment->starts_at->getTimestamp() => true,
+            ->where('ends_at', '>', $fromStart)
+            ->get(['starts_at', 'ends_at'])
+            ->map(fn (Appointment $appointment) => [
+                'start' => $appointment->starts_at->getTimestamp(),
+                'end' => $appointment->ends_at->getTimestamp(),
             ])
             ->all();
 
         $slots = [];
-        $slotStepSeconds = self::SLOT_MINUTES * 60;
 
         $currentDate = CarbonImmutable::createFromFormat('Y-m-d', $fromDate, $tz)->startOfDay();
         $endDate = CarbonImmutable::createFromFormat('Y-m-d', $toDate, $tz)->startOfDay();
@@ -168,49 +177,36 @@ class ProviderAvailabilityService
             }
 
             foreach ($dayRules as $rule) {
-                $windowStartDt = new DateTimeImmutable($localDate.' '.$rule['start_time'], $tz);
-                $windowEndDt = new DateTimeImmutable($localDate.' '.$rule['end_time'], $tz);
-
-                $windowStartTs = $windowStartDt->getTimestamp();
-                $windowEndTs = $windowEndDt->getTimestamp();
-
-                for ($ts = $windowStartTs; $ts + $slotStepSeconds <= $windowEndTs; $ts += $slotStepSeconds) {
-                    if ($ts <= $nowUtcTimestamp || isset($blockedStarts[$ts])) {
+                foreach ($this->buildRuleSlots($localDate, $rule, $tz) as $candidate) {
+                    if ($candidate['start'] <= $nowUtcTimestamp
+                        || $this->overlapsAny($candidate, $blockedAppointments)) {
                         continue;
                     }
 
-                    $slotStartDt = (new DateTimeImmutable('@'.$ts))->setTimezone($tz);
-                    $slotEndDt = (new DateTimeImmutable('@'.($ts + $slotStepSeconds)))->setTimezone($tz);
-
-                    $slots[] = [
-                        'date' => $localDate,
-                        'start_time' => $slotStartDt->format('H:i'),
-                        'end_time' => $slotEndDt->format('H:i'),
-                        'starts_at' => gmdate('Y-m-d\TH:i:s\Z', $ts),
-                        'ends_at' => gmdate('Y-m-d\TH:i:s\Z', $ts + $slotStepSeconds),
-                        'timezone' => $timezone,
-                    ];
+                    $slots[] = $this->formatSlot($candidate, $tz, $timezone);
                 }
             }
 
             $currentDate = $currentDate->addDay();
         }
 
+        usort($slots, fn (array $left, array $right): int => $left['starts_at'] <=> $right['starts_at']);
+
         return $slots;
     }
 
-    public function isSlotAvailable(Provider $provider, CarbonImmutable $startsAtUtc): bool
-    {
+    /** @return array{starts_at: CarbonImmutable, ends_at: CarbonImmutable, duration_minutes: int}|null */
+    public function resolveAvailableSlot(
+        Provider $provider,
+        CarbonImmutable $startsAtUtc,
+        int $durationMinutes
+    ): ?array {
         if (! $provider->is_active) {
             throw new HttpException(409, trans('availability.errors.provider_inactive'));
         }
 
         $startsAtUtc = $startsAtUtc->utc();
-        // Removed ->copy() since CarbonImmutable handles immutability natively
-        $endsAtUtc = $startsAtUtc->addMinutes(self::SLOT_MINUTES);
-
         $localStart = $startsAtUtc->setTimezone($provider->timezone);
-        $localEnd = $localStart->addMinutes(self::SLOT_MINUTES);
         $localDate = $localStart->format('Y-m-d');
         $dayOfWeek = $localStart->dayOfWeek;
 
@@ -225,35 +221,109 @@ class ProviderAvailabilityService
                         ->whereDate('specific_date', $localDate);
                 });
             })
-            ->where('start_time', '<=', $localStart->format('H:i:s'))
-            ->where('end_time', '>=', $localEnd->format('H:i:s'))
-            ->get(['start_time']);
+            ->where('slot_duration_minutes', $durationMinutes)
+            ->get(['start_time', 'end_time', 'slot_duration_minutes']);
 
-        if ($rules->isEmpty()) {
-            return false;
-        }
-
-        $localStartMinutes = $localStart->hour * 60 + $localStart->minute;
-        $matchesRule = false;
+        $targetTimestamp = $startsAtUtc->getTimestamp();
+        $timezone = new DateTimeZone($provider->timezone);
 
         foreach ($rules as $rule) {
-            $h = (int) substr($rule->start_time, 0, 2);
-            $m = (int) substr($rule->start_time, 3, 2);
-            $windowStartMinutes = $h * 60 + $m;
+            $ruleData = [
+                'start_time' => substr($rule->start_time, 0, 5),
+                'end_time' => substr($rule->end_time, 0, 5),
+                'duration_minutes' => (int) $rule->slot_duration_minutes,
+            ];
 
-            $diff = $localStartMinutes - $windowStartMinutes;
+            foreach ($this->buildRuleSlots($localDate, $ruleData, $timezone) as $candidate) {
+                if ($candidate['start'] !== $targetTimestamp) {
+                    continue;
+                }
 
-            if ($diff >= 0 && $diff % self::SLOT_MINUTES === 0) {
-                $matchesRule = true;
-                break;
+                $endsAtUtc = CarbonImmutable::createFromTimestampUTC($candidate['end']);
+
+                if ($this->hasActiveAppointmentOverlap($provider, $startsAtUtc, $endsAtUtc)) {
+                    return null;
+                }
+
+                return [
+                    'starts_at' => $startsAtUtc,
+                    'ends_at' => $endsAtUtc,
+                    'duration_minutes' => $durationMinutes,
+                ];
             }
         }
 
-        if (! $matchesRule) {
-            return false;
+        return null;
+    }
+
+    /**
+     * @param  array{start_time: string, end_time: string, duration_minutes: int}  $rule
+     * @return array<int, array{start: int, end: int, duration_minutes: int}>
+     */
+    private function buildRuleSlots(string $localDate, array $rule, DateTimeZone $timezone): array
+    {
+        $windowStart = new DateTimeImmutable($localDate.' '.$rule['start_time'], $timezone);
+        $windowEnd = new DateTimeImmutable($localDate.' '.$rule['end_time'], $timezone);
+        $durationSeconds = $rule['duration_minutes'] * 60;
+        $slots = [];
+
+        for (
+            $timestamp = $windowStart->getTimestamp();
+            $timestamp + $durationSeconds <= $windowEnd->getTimestamp();
+            $timestamp += $durationSeconds
+        ) {
+            $slots[] = [
+                'start' => $timestamp,
+                'end' => $timestamp + $durationSeconds,
+                'duration_minutes' => $rule['duration_minutes'],
+            ];
         }
 
-        return ! Appointment::query()
+        return $slots;
+    }
+
+    /**
+     * @param  array{start: int, end: int, duration_minutes: int}  $slot
+     * @return array<string, int|string>
+     */
+    private function formatSlot(array $slot, DateTimeZone $timezone, string $timezoneName): array
+    {
+        $slotStart = (new DateTimeImmutable('@'.$slot['start']))->setTimezone($timezone);
+        $slotEnd = (new DateTimeImmutable('@'.$slot['end']))->setTimezone($timezone);
+
+        return [
+            'date' => $slotStart->format('Y-m-d'),
+            'start_time' => $slotStart->format('H:i'),
+            'end_time' => $slotEnd->format('H:i'),
+            'starts_at' => gmdate('Y-m-d\TH:i:s\Z', $slot['start']),
+            'ends_at' => gmdate('Y-m-d\TH:i:s\Z', $slot['end']),
+            'duration_minutes' => $slot['duration_minutes'],
+            'timezone' => $timezoneName,
+        ];
+    }
+
+    /**
+     * @param  array{start: int, end: int, duration_minutes: int}  $candidate
+     * @param  array<int, array{start: int, end: int}>  $appointments
+     */
+    private function overlapsAny(array $candidate, array $appointments): bool
+    {
+        foreach ($appointments as $appointment) {
+            if ($candidate['start'] < $appointment['end']
+                && $candidate['end'] > $appointment['start']) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function hasActiveAppointmentOverlap(
+        Provider $provider,
+        CarbonImmutable $startsAtUtc,
+        CarbonImmutable $endsAtUtc
+    ): bool {
+        return Appointment::query()
             ->where('provider_id', $provider->id)
             ->whereIn('status', [AppointmentStatus::Pending->value, AppointmentStatus::Confirmed->value])
             ->where('starts_at', '<', $endsAtUtc)

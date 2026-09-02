@@ -48,6 +48,8 @@ it('books an exact provider-local slot as UTC and derives its 60-minute end', fu
         ->assertJsonPath('data.provider_timezone', 'Asia/Hebron')
         ->assertJsonPath('data.status', 'pending')
         ->assertJsonPath('data.price_at_booking', 60)
+        ->assertJsonPath('data.duration_minutes', 60)
+        ->assertJsonPath('data.total_price', 60)
         ->assertJsonPath('data.currency', 'USD');
 
     $appointment = Appointment::findOrFail($response->json('data.id'));

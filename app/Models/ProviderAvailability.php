@@ -8,16 +8,19 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['provider_id', 'is_recurring', 'day_of_week', 'specific_date', 'start_time', 'end_time'])]
+#[Fillable([
+    'provider_id', 'is_recurring', 'day_of_week', 'specific_date',
+    'start_time', 'end_time', 'slot_duration_minutes',
+])]
 class ProviderAvailability extends Model
 {
-
-    use HasFactory,Filterable;
+    use Filterable,HasFactory;
 
     protected $casts = [
         'is_recurring' => 'boolean',
-        'day_of_week'   => 'integer',
+        'day_of_week' => 'integer',
         'specific_date' => 'date:Y-m-d',
+        'slot_duration_minutes' => 'integer',
     ];
 
     public function provider(): BelongsTo
@@ -28,6 +31,7 @@ class ProviderAvailability extends Model
     public function getDayName(): string
     {
         $days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
         return $days[$this->day_of_week] ?? 'Invalid';
     }
 
