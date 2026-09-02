@@ -57,9 +57,10 @@ class AppointmentService extends BaseService
     public function create(array $data): Appointment
     {
         $startsAt = CarbonImmutable::parse($data['starts_at'])->utc();
-        $endsAt = $startsAt->addMinutes(ProviderAvailabilityService::SLOT_MINUTES);
+        $durationMinutes = (int) ($data['duration_minutes']
+            ?? ProviderAvailabilityService::DEFAULT_SLOT_MINUTES);
 
-        return DB::transaction(function () use ($data, $startsAt, $endsAt): Appointment {
+        return DB::transaction(function () use ($data, $startsAt, $durationMinutes): Appointment {
             $provider = Provider::query()
                 ->lockForUpdate()
                 ->findOrFail($data['provider_id']);
@@ -77,9 +78,17 @@ class AppointmentService extends BaseService
                 throw new HttpException(409, trans('appointments.errors.appointment_outside_booking_range'));
             }
 
-            if (! $this->availabilityService->isSlotAvailable($provider, $startsAt)) {
+            $slot = $this->availabilityService->resolveAvailableSlot(
+                $provider,
+                $startsAt,
+                $durationMinutes
+            );
+
+            if (! $slot) {
                 throw new HttpException(409, trans('appointments.errors.appointment_slot_unavailable'));
             }
+
+            $endsAt = $slot['ends_at'];
 
             $appointment = Appointment::create([
                 'provider_id' => $provider->id,

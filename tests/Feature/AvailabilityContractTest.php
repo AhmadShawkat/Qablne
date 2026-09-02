@@ -43,6 +43,7 @@ it('expands provider-local rules into ordered 60-minute UTC slots and discards r
         ->assertJsonPath('data.0.start_time', '10:00')
         ->assertJsonPath('data.0.starts_at', '2026-08-05T07:00:00Z')
         ->assertJsonPath('data.0.ends_at', '2026-08-05T08:00:00Z')
+        ->assertJsonPath('data.0.duration_minutes', 60)
         ->assertJsonPath('data.0.timezone', 'Asia/Hebron')
         ->assertJsonPath('data.1.start_time', '11:00')
         ->assertJsonPath('data.1.ends_at', '2026-08-05T09:00:00Z');
@@ -155,7 +156,8 @@ it('returns only the authenticated provider own availability rules', function ()
         ->getJson('/api/provider/availability')
         ->assertOk()
         ->assertJsonCount(1, 'data')
-        ->assertJsonPath('data.0.timezone', 'Asia/Hebron');
+        ->assertJsonPath('data.0.timezone', 'Asia/Hebron')
+        ->assertJsonPath('data.0.slot_duration_minutes', 60);
 });
 
 it('accepts the provider-local 60th booking day and rejects the 61st', function () {

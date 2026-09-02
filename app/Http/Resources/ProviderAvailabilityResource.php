@@ -19,6 +19,7 @@ class ProviderAvailabilityResource extends JsonResource
             'specific_date' => $this->specific_date?->format('Y-m-d'),
             'start_time' => substr((string) $this->start_time, 0, 5),
             'end_time' => substr((string) $this->end_time, 0, 5),
+            'slot_duration_minutes' => (int) $this->slot_duration_minutes,
             'timezone' => (string) $this->provider->timezone,
         ];
     }

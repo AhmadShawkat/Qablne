@@ -144,7 +144,7 @@ Payment is **external** — handled between student and provider outside the pla
 [Provider applicant]
   1. Registers as a regular user
   2. Completes the provider profile with categories (skills), hourly price, and country; the account then receives the provider role
-  3. Sets weekly availability (recurring slots) or specific date slots
+  3. Sets calendar-first, specific-date availability or secondary weekly recurring availability, choosing a fixed 30-, 60-, or 90-minute slot duration
 
 [Student]
   1. Browses providers (filter by category, price, country)
@@ -536,6 +536,9 @@ CREATE TABLE provider_availability (
     -- Used when is_recurring = FALSE
     start_time    TIME NOT NULL,
     end_time      TIME NOT NULL,
+    slot_duration_minutes SMALLINT UNSIGNED NOT NULL DEFAULT 60,
+    -- Allowed values: 30, 60, or 90. Existing and omitted input defaults to 60.
+    -- start_time/end_time define a window; this value controls how the window is divided.
     created_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     FOREIGN KEY (provider_id) REFERENCES providers(id) ON DELETE CASCADE
@@ -571,8 +574,9 @@ CREATE TABLE appointments (
     notes             TEXT,
     -- Student writes their goals / questions before the session
     price_at_booking  DECIMAL(10, 2) NOT NULL,
-    -- Snapshot of providers.hour_price at the time of booking
+    -- Snapshot of providers.hour_price at the time of booking; this remains an hourly rate
     -- Important: provider might change their price later, this preserves what was agreed
+    -- The appointment total is derived as price_at_booking * duration_minutes / 60
     currency          CHAR(3)        NOT NULL DEFAULT 'USD',
     -- Copy of providers.currency at booking time, same reason as above
     payment_confirmed BOOLEAN        NOT NULL DEFAULT FALSE,
@@ -775,12 +779,15 @@ All successful responses use `{ success: true, message, data }`. Paginated count
 
 `PUT /api/provider/profile` uses the same marketplace fields to update an existing provider profile. It is provider-only and returns the shared `404` envelope if a provider-role account has no provider record.
 
-Availability rules are provider-local wall times. A rule response contains `id`, `is_recurring`, nullable `day_of_week`, nullable `specific_date`, `start_time`, `end_time`, and `timezone`. Overlapping recurring or one-time rules return `409`.
+Availability rules are provider-local wall times. A rule response contains `id`, `is_recurring`, nullable `day_of_week`, nullable `specific_date`, `start_time`, `end_time`, `slot_duration_minutes`, and `timezone`. `slot_duration_minutes` is restricted to `30`, `60`, or `90`; omitted legacy input defaults to `60`. The availability window must contain at least one complete slot. Overlapping recurring or one-time rules return `409`.
 
-`GET /api/providers/{id}/availability` requires provider-local `from_date` and `to_date` (`Y-m-d`) from today through 60 days ahead. It expands recurring rules, includes future one-time rules, divides windows into consecutive 60-minute slots, discards shorter remainders, and subtracts pending and confirmed appointments. Each slot contains:
+The provider frontend uses a monthly calendar as its primary availability editor: choose a date, start time, and fixed duration, then calculate the end time. Weekly recurring windows remain supported as a secondary scheduling mode. One-time availability is additive alongside recurring availability; it is not a blackout or date override.
+
+`GET /api/providers/{id}/availability` requires provider-local `from_date` and `to_date` (`Y-m-d`) from today through 60 days ahead. It expands recurring rules, includes future one-time rules, divides each window into consecutive slots using that rule's `slot_duration_minutes`, discards shorter remainders, and subtracts pending and confirmed appointments using interval overlap. Each slot contains:
 
 - provider-local `date`, `start_time`, `end_time`, and `timezone`
 - canonical UTC `starts_at` and `ends_at` in ISO 8601 format
+- `duration_minutes`, matching the exact elapsed time between `starts_at` and `ends_at`
 
 `POST /api/appointments` accepts only:
 
@@ -788,19 +795,20 @@ Availability rules are provider-local wall times. A rule response contains `id`,
 {
   "provider_id": 123,
   "starts_at": "2026-08-05T07:00:00Z",
+  "duration_minutes": 90,
   "notes": "Optional, at most 1000 characters"
 }
 ```
 
-The timestamp may use `Z` or an explicit offset. The backend converts it to UTC, requires an exact calculated slot within the provider-local 60-day range, derives `ends_at` as 60 minutes later, snapshots price and currency, and creates `pending`. The provider row is locked while the slot is checked and created to prevent double-booking. Only `pending` and `confirmed` appointments block slots.
+The timestamp may use `Z` or an explicit offset. `duration_minutes` is restricted to `30`, `60`, or `90` and defaults to `60` when omitted by a legacy client. The backend converts the timestamp to UTC and requires an exact currently calculated slot matching both `starts_at` and `duration_minutes` within the provider-local 60-day range. It uses the matched slot's canonical `ends_at`, snapshots the hourly price and currency, and creates `pending`. A missing, changed, deleted, duration-mismatched, inactive, or overlapping slot returns `409`; the backend never changes the requested duration or chooses another slot. The provider row is locked while the slot is checked and created to prevent concurrent overlapping bookings. Only `pending` and `confirmed` appointments block slots; adjacent intervals are allowed.
 
 Appointment list/detail items expose:
 
-- `id`, UTC `starts_at`, UTC `ends_at`, `provider_timezone`, `status`, nullable `notes`
+- `id`, UTC `starts_at`, UTC `ends_at`, `duration_minutes`, `provider_timezone`, `status`, nullable `notes`
 - `provider: { id, user: { id, name } }`
 - `student: { id, name }`
 - participant-only nullable `meeting_link`
-- `price_at_booking`, `currency`, `payment_confirmed`, nullable `cancelled_by`, nullable `cancellation_note`
+- hourly `price_at_booking`, prorated `total_price`, `currency`, `payment_confirmed`, nullable `cancelled_by`, nullable `cancellation_note`
 
 Students list/view only their appointments, providers only appointments for their provider record, and admins may list/view all. `GET /api/appointments` accepts `status`, `page`, and `per_page`, ordered by `starts_at DESC, id DESC`.
 
@@ -897,7 +905,7 @@ touching the web auth setup.
 Every user (student AND provider) would need to do Google OAuth. That's friction and complexity at registration. Email reminders cover the core need. Add optional calendar sync in Phase 2.
 
 ### Why `price_at_booking` and `currency` copied into appointments?
-A provider might raise their price after a booking is made. The appointment must preserve what was agreed at booking time. This is standard e-commerce practice — snapshot prices, never reference live prices for historical records.
+A provider might raise their hourly price after a booking is made. The appointment must preserve the hourly rate and currency that were agreed at booking time. `total_price` is derived from that snapshot and the persisted `starts_at`/`ends_at` duration, so 30-, 60-, and 90-minute appointments remain historically correct without a redundant duration or total column. This is standard e-commerce practice — snapshot prices, never reference live prices for historical records.
 
 ### Why `photo_path` instead of BLOB?
 - BLOBs bloat the database size dramatically
