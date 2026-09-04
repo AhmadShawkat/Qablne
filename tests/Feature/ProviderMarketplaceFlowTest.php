@@ -106,6 +106,8 @@ it('publishes a newly onboarded active provider with the exact marketplace summa
         'years_experience',
         'timezone',
         'is_active',
+        'average_rating',
+        'reviews_count',
     ])->and(array_keys($response->json('data.0.user')))->toBe(['id', 'name']);
 });
 

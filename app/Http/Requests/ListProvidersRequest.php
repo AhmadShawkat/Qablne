@@ -23,10 +23,11 @@ class ListProvidersRequest extends PaginatedListRequest
                 'min:0',
                 Rule::when($this->filled('min_price'), ['gte:min_price']),
             ],
+            'min_rating' => ['sometimes', 'numeric', 'between:1,5'],
             'sort_by' => [
                 'sometimes',
                 'string',
-                Rule::in(['hour_price', 'years_experience', 'created_at']),
+                Rule::in(['hour_price', 'years_experience', 'created_at', 'rating']),
             ],
             'sort_dir' => ['sometimes', 'string', Rule::in(['asc', 'desc'])],
         ]);
@@ -48,6 +49,8 @@ class ListProvidersRequest extends PaginatedListRequest
             'max_price.numeric' => trans('providers.validation.provider_max_price_numeric', ['model' => $model]),
             'max_price.min' => trans('providers.validation.provider_max_price_min', ['model' => $model]),
             'max_price.gte' => trans('providers.validation.provider_max_price_gte', ['model' => $model]),
+            'min_rating.numeric' => trans('providers.validation.provider_min_rating_numeric', ['model' => $model]),
+            'min_rating.between' => trans('providers.validation.provider_min_rating_between', ['model' => $model]),
             'sort_by.string' => trans('messages.validation.sort_by_string', ['model' => $model]),
             'sort_by.in' => trans('messages.validation.sort_by_in', ['model' => $model]),
             'sort_dir.string' => trans('messages.validation.sort_dir_string', ['model' => $model]),

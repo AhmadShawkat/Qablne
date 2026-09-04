@@ -4,6 +4,7 @@ return [
     'no_provider_profile' => 'ليس لديك ملف مقدم خدمة.',
     'already_provider_profile' => 'يوجد بالفعل ملف مقدم خدمة لهذا الحساب.',
     'onboarding_conflict' => 'تتعارض عملية إنشاء ملف مقدم الخدمة مع بيانات مقدم خدمة موجودة.',
+    'review_not_found' => 'لم تقم بتقييم مقدم الخدمة هذا.',
     'validation' => [
         'hour_price_required' => 'سعر الساعة لـ :model مطلوب',
         'hour_price_numeric' => 'يجب أن يكون سعر الساعة لـ :model رقمًا',
@@ -46,6 +47,13 @@ return [
         'provider_max_price_numeric' => 'يجب أن يكون الحد الأقصى لسعر :model رقماً.',
         'provider_max_price_min' => 'يجب ألا يقل الحد الأقصى لسعر :model عن 0.',
         'provider_max_price_gte' => 'يجب أن يكون الحد الأقصى لسعر :model أكبر من أو يساوي الحد الأدنى.',
+        'provider_min_rating_numeric' => 'يجب أن يكون الحد الأدنى لتقييم :model رقماً.',
+        'provider_min_rating_between' => 'يجب أن يكون الحد الأدنى لتقييم :model بين 1 و5.',
+        'review_rating_required' => 'تقييم :model مطلوب.',
+        'review_rating_integer' => 'يجب أن يكون تقييم :model عدداً صحيحاً.',
+        'review_rating_between' => 'يجب أن يكون تقييم :model بين 1 و5.',
+        'review_comment_string' => 'يجب أن يكون تعليق :model نصاً.',
+        'review_comment_max' => 'يجب ألا يتجاوز تعليق :model 1000 حرف.',
         'no_provider_profile' => 'ليس لديك ملف مقدم خدمة.',
     ],
 ];

@@ -29,7 +29,9 @@ class ProviderService extends BaseService
                 'user.profile:id,user_id,photo_path',
                 'country:id,name,iso_code',
                 'categories:id,name',
-            ]);
+            ])
+            ->withAvg('reviews as reviews_avg_rating', 'rating')
+            ->withCount('reviews');
 
         if (filled($filters['category_id'] ?? null)) {
             $query->whereHas('categories', function ($q) use ($filters) {
@@ -56,21 +58,41 @@ class ProviderService extends BaseService
             });
         }
 
-        $sortable = ['hour_price', 'years_experience', 'created_at'];
+        if (filled($filters['min_rating'] ?? null)) {
+            // Keep only providers whose average rating meets the threshold.
+            // An explicit grouped subquery behaves identically on SQLite (tests)
+            // and MySQL (prod), and naturally excludes unreviewed providers.
+            // Inline the sanitized numeric threshold rather than binding it: a
+            // bound PHP float is sent to PDO as a string, and SQLite then compares
+            // AVG(rating) (numeric) against text — always false. number_format
+            // guarantees a dot-decimal literal, and the value is already validated
+            // as numeric between 1 and 5, so there is nothing to inject.
+            $minRating = number_format((float) $filters['min_rating'], 2, '.', '');
+            $query->whereIn('providers.id', function ($sub) use ($minRating) {
+                $sub->from('provider_reviews')
+                    ->select('provider_id')
+                    ->groupBy('provider_id')
+                    ->havingRaw("AVG(rating) >= {$minRating}");
+            });
+        }
+
+        // 'rating' sorts by the aggregate alias; the rest are real columns.
+        $sortable = ['hour_price', 'years_experience', 'created_at', 'rating'];
         $sortBy = in_array($filters['sort_by'] ?? null, $sortable, true)
             ? $filters['sort_by']
             : 'created_at';
+        $sortColumn = $sortBy === 'rating' ? 'reviews_avg_rating' : $sortBy;
         $sortDir = ($filters['sort_dir'] ?? 'desc') === 'asc' ? 'asc' : 'desc';
 
         return $query
-            ->orderBy($sortBy, $sortDir)
+            ->orderBy($sortColumn, $sortDir)
             ->orderBy('id', $sortDir)
             ->paginate($perPage);
     }
 
     public function getProfile(Provider $provider): Provider
     {
-        return $provider->load([
+        $provider->load([
             'user:id,name',
             'user.profile:id,user_id,bio,photo_path,linkedin_url,github_url',
             'country:id,name,iso_code,dial_code',
@@ -79,6 +101,10 @@ class ProviderService extends BaseService
                 ->orderBy('categories.name')
                 ->orderBy('categories.id'),
         ]);
+
+        return $provider
+            ->loadAvg('reviews as reviews_avg_rating', 'rating')
+            ->loadCount('reviews');
     }
 
     public function updateMarketplaceProfile(Provider $provider, array $data): Provider

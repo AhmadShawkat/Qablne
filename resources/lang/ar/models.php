@@ -10,6 +10,7 @@ return [
     'profile' => 'الملف الشخصي',
     'provider' => 'مقدم الخدمة',
     'provider_availability' => 'الموعد المتاح',
+    'provider_review' => 'التقييم',
     'question' => 'سؤال',
     'test_case' => 'حالة اختبار',
     'question_tag' => 'ارتباط السؤال بالوسم',

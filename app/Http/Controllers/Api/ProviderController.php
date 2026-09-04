@@ -4,17 +4,22 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\AddAvailabilityRequest;
+use App\Http\Requests\CreateProviderReviewRequest;
 use App\Http\Requests\ListAvailableSlotsRequest;
+use App\Http\Requests\ListProviderReviewsRequest;
 use App\Http\Requests\ListProvidersRequest;
 use App\Http\Requests\StoreProviderProfileRequest;
 use App\Http\Requests\UpdateProviderProfileRequest;
 use App\Http\Resources\OwnProviderProfileResource;
 use App\Http\Resources\ProviderAvailabilityResource;
 use App\Http\Resources\ProviderProfileResource;
+use App\Http\Resources\ProviderReviewResource;
 use App\Http\Resources\ProviderSummaryResource;
 use App\Models\Provider;
 use App\Models\ProviderAvailability;
+use App\Models\ProviderReview;
 use App\Services\ProviderAvailabilityService;
+use App\Services\ProviderReviewService;
 use App\Services\ProviderService;
 use App\Traits\HasPagination;
 use Illuminate\Http\JsonResponse;
@@ -26,7 +31,8 @@ class ProviderController extends Controller
 
     public function __construct(
         protected ProviderService $service,
-        protected ProviderAvailabilityService $availabilityService
+        protected ProviderAvailabilityService $availabilityService,
+        protected ProviderReviewService $reviewService
     ) {}
 
     public function index(ListProvidersRequest $request): JsonResponse
@@ -56,6 +62,64 @@ class ProviderController extends Controller
         return $this->success(
             ProviderProfileResource::make($this->service->getProfile($provider))->resolve($request),
             trans('messages.retrieved', ['model' => trans('models.provider')])
+        );
+    }
+
+    /**
+     * POST /api/providers/{provider}/reviews — upsert the caller's review.
+     * Only a regular user who completed a session with the provider may review
+     * (enforced by ProviderReviewPolicy::create). Re-posting updates the
+     * existing review; 201 on create, 200 on update.
+     */
+    public function reviewStore(CreateProviderReviewRequest $request, Provider $provider): JsonResponse
+    {
+        $this->authorize('create', [ProviderReview::class, $provider]);
+
+        ['review' => $review, 'created' => $created] = $this->reviewService->upsertFor(
+            $provider,
+            (int) $request->user()->getKey(),
+            $request->validated()
+        );
+
+        $payload = ProviderReviewResource::make($review)->resolve($request);
+        $message = trans(
+            $created ? 'messages.created' : 'messages.updated',
+            ['model' => trans('models.provider_review')]
+        );
+
+        return $created
+            ? $this->created($payload, $message)
+            : $this->success($payload, $message);
+    }
+
+    public function reviewIndex(ListProviderReviewsRequest $request, Provider $provider): JsonResponse
+    {
+        $this->authorize('view', $provider);
+
+        $reviews = $this->reviewService->listFor($provider, $this->perPage($request));
+        $reviews->through(
+            fn (ProviderReview $review) => ProviderReviewResource::make($review)->resolve($request)
+        );
+
+        return $this->success(
+            $reviews,
+            trans('messages.list_retrieved', ['model' => trans('models.provider_review')])
+        );
+    }
+
+    public function reviewDestroy(Request $request, Provider $provider): JsonResponse
+    {
+        $review = $this->reviewService->forUser($provider, (int) $request->user()->getKey());
+
+        if (! $review) {
+            return $this->notFound(trans('providers.review_not_found'));
+        }
+
+        $this->authorize('delete', $review);
+        $this->reviewService->delete($review);
+
+        return $this->noContent(
+            trans('messages.deleted', ['model' => trans('models.provider_review')])
         );
     }
 

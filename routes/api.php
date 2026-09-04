@@ -79,6 +79,9 @@ Route::middleware('auth:sanctum')->prefix('providers')->group(function () {
     Route::get('', [ProviderController::class, 'index']);
     Route::get('{provider}', [ProviderController::class, 'show']);
     Route::get('{provider}/availability', [ProviderController::class, 'availabilityIndex']);
+    Route::get('{provider}/reviews', [ProviderController::class, 'reviewIndex']);
+    Route::post('{provider}/reviews', [ProviderController::class, 'reviewStore']);
+    Route::delete('{provider}/reviews', [ProviderController::class, 'reviewDestroy']);
 });
 
 // ─── Provider (own profile) routes ──────────────────────────────────

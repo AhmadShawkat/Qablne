@@ -52,6 +52,11 @@ class Provider extends Model
         return $this->hasMany(Appointment::class);
     }
 
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(ProviderReview::class);
+    }
+
     public function getFullPhoneNumber(): string
     {
         if (! $this->phone_number) {

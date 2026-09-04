@@ -4,6 +4,7 @@ return [
     'no_provider_profile' => 'You do not have a provider profile.',
     'already_provider_profile' => 'A provider profile already exists for this account.',
     'onboarding_conflict' => 'Provider onboarding conflicts with existing provider data.',
+    'review_not_found' => 'You have not reviewed this provider.',
     'validation' => [
         'hour_price_required' => 'The :model hour price is required',
         'hour_price_numeric' => 'The :model hour price must be a number',
@@ -46,6 +47,13 @@ return [
         'provider_max_price_numeric' => 'The :model maximum price must be a number.',
         'provider_max_price_min' => 'The :model maximum price must be at least 0.',
         'provider_max_price_gte' => 'The :model maximum price must be greater than or equal to the minimum price.',
+        'provider_min_rating_numeric' => 'The :model minimum rating must be a number.',
+        'provider_min_rating_between' => 'The :model minimum rating must be between 1 and 5.',
+        'review_rating_required' => 'The :model rating is required.',
+        'review_rating_integer' => 'The :model rating must be an integer.',
+        'review_rating_between' => 'The :model rating must be between 1 and 5.',
+        'review_comment_string' => 'The :model comment must be text.',
+        'review_comment_max' => 'The :model comment may not be longer than 1000 characters.',
         'no_provider_profile' => 'You do not have a provider profile.',
     ],
 ];

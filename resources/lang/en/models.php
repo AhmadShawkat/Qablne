@@ -10,6 +10,7 @@ return [
     'profile' => 'Profile',
     'provider' => 'Provider',
     'provider_availability' => 'Availability slot',
+    'provider_review' => 'Review',
     'question' => 'Question',
     'test_case' => 'Test case',
     'question_tag' => 'Question Tag',

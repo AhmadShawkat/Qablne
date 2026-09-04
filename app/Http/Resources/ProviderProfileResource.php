@@ -44,6 +44,10 @@ class ProviderProfileResource extends JsonResource
                 : (int) $this->years_experience,
             'timezone' => (string) $this->timezone,
             'is_active' => (bool) $this->is_active,
+            'average_rating' => $this->reviews_avg_rating === null
+                ? null
+                : round((float) $this->reviews_avg_rating, 1),
+            'reviews_count' => (int) ($this->reviews_count ?? 0),
         ];
     }
 }
