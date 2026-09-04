@@ -54,6 +54,7 @@ return [
         'per_page_integer' => 'يجب أن يكون عدد عناصر :model في الصفحة عدداً صحيحاً.',
         'per_page_min' => 'يجب أن يكون عدد عناصر :model في الصفحة عدداً صحيحاً موجباً.',
         'per_page_max' => 'يجب ألا يزيد عدد عناصر :model في الصفحة عن 100.',
+        'timezone_invalid' => 'يجب أن تكون المنطقة الزمنية معرّفاً صحيحاً للمنطقة الزمنية.',
         'title_required' => 'عنوان :model مطلوب',
         'title_unique' => 'يوجد :model بهذا العنوان مسبقًا',
         'question_type_required' => 'نوع :model مطلوب',

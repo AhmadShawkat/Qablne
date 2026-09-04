@@ -54,6 +54,7 @@ return [
         'per_page_integer' => 'The :model per page value must be an integer.',
         'per_page_min' => 'The :model per page value must be a positive integer.',
         'per_page_max' => 'The :model per page value may not be greater than 100.',
+        'timezone_invalid' => 'The timezone must be a valid timezone identifier.',
         'title_required' => 'The :model title is required',
         'title_unique' => 'A :model with this title already exists',
         'question_type_required' => 'The :model type is required',
