@@ -82,15 +82,8 @@ class QuestionController extends Controller
     {
         $this->authorize('view', $question);
 
-        $question->load([
-            'tags',
-            'companies',
-            'questionLanguages.language',
-            'testCases' => fn ($q) => $q->where('is_sample', true),
-        ]);
-
         return $this->success(
-            QuestionDetailResource::make($question)->resolve(request()),
+            QuestionDetailResource::make($this->service->loadDetail($question))->resolve(request()),
             trans('messages.retrieved', ['model' => trans('models.question')])
         );
     }

@@ -228,8 +228,6 @@ JAVA;
             'is_ordered' => true,
             'created_by' => $adminId,
             'statement' => <<<'TXT'
-The `employees` table has columns `id`, `name`, `department` and `salary`.
-
 Write a query that returns the `name` and `salary` of every employee in the
 `Engineering` department, ordered by `salary` from highest to lowest.
 TXT,
@@ -271,8 +269,6 @@ SQL,
             'is_ordered' => false,
             'created_by' => $adminId,
             'statement' => <<<'TXT'
-The `orders` table has columns `id`, `customer` and `amount`.
-
 Write a query that returns each `customer` together with their total order
 amount aliased as `total`, but only for customers whose total spending is
 strictly greater than 100. The rows may be returned in any order.

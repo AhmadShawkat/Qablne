@@ -14,9 +14,41 @@ class QuestionService extends BaseService
     protected string $model = Question::class;
 
     public function __construct(
-        private readonly LanguageService $languageService
+        private readonly LanguageService $languageService,
+        private readonly SqlExecutionService $sqlExecutionService
     ) {
         parent::__construct();
+    }
+
+    /**
+     * Load the relations the detail resource needs and, for SQL questions,
+     * attach a structured schema preview (tables + columns + capped sample
+     * rows) derived on the fly from schema_sql. A malformed schema is caught so
+     * the detail endpoint never 500s on it — the preview is simply empty.
+     */
+    public function loadDetail(Question $question): Question
+    {
+        $question->load([
+            'tags',
+            'companies',
+            'questionLanguages.language',
+            'testCases' => fn ($query) => $query->where('is_sample', true),
+        ]);
+
+        if ($question->question_type === QuestionsType::Sql) {
+            try {
+                $tables = $this->sqlExecutionService->describeSchema(
+                    $question->schema_sql,
+                    (int) config('questions.schema_preview_rows', 10)
+                );
+            } catch (\Throwable) {
+                $tables = [];
+            }
+
+            $question->setAttribute('schema_preview', $tables);
+        }
+
+        return $question;
     }
 
     public function getLibrary(

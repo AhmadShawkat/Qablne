@@ -25,6 +25,10 @@ class QuestionDetailResource extends JsonResource
             'input_format' => $this->input_format,
             'output_format' => $this->output_format,
             'schema_sql' => $this->schema_sql,
+            // Structured schema for SQL questions (tables, columns/types and a
+            // capped preview of the seeded rows); null for cp/oop. Built in
+            // QuestionService::loadDetail. Prefer this over parsing schema_sql.
+            'schema' => $this->schemaPreview(),
             'difficulty' => $this->difficulty instanceof QuestionsDifficulty
                 ? $this->difficulty->value
                 : (string) $this->difficulty,
@@ -63,5 +67,21 @@ class QuestionDetailResource extends JsonResource
                 'expected_result' => $testCase->expected_result,
             ])->values()->all(), []),
         ];
+    }
+
+    /**
+     * @return array{tables: array<int, array<string, mixed>>}|null
+     */
+    private function schemaPreview(): ?array
+    {
+        $type = $this->question_type instanceof QuestionsType
+            ? $this->question_type
+            : QuestionsType::tryFrom((string) $this->question_type);
+
+        if ($type !== QuestionsType::Sql) {
+            return null;
+        }
+
+        return ['tables' => $this->schema_preview ?? []];
     }
 }
