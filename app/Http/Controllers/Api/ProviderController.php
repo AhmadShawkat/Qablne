@@ -8,7 +8,6 @@ use App\Http\Requests\CreateProviderReviewRequest;
 use App\Http\Requests\ListAvailableSlotsRequest;
 use App\Http\Requests\ListProviderReviewsRequest;
 use App\Http\Requests\ListProvidersRequest;
-use App\Http\Requests\StoreProviderProfileRequest;
 use App\Http\Requests\UpdateProviderProfileRequest;
 use App\Http\Resources\OwnProviderProfileResource;
 use App\Http\Resources\ProviderAvailabilityResource;
@@ -216,20 +215,6 @@ class ProviderController extends Controller
         return $this->success(
             OwnProviderProfileResource::make($this->service->getProfile($provider))->resolve($request),
             trans('messages.retrieved', ['model' => trans('models.provider')])
-        );
-    }
-
-    public function storeProfile(StoreProviderProfileRequest $request): JsonResponse
-    {
-        $this->authorize('createOwn', Provider::class);
-        $provider = $this->service->createMarketplaceProfile(
-            $request->user(),
-            $request->validated()
-        );
-
-        return $this->created(
-            OwnProviderProfileResource::make($provider)->resolve($request),
-            trans('messages.created', ['model' => trans('models.provider')])
         );
     }
 }

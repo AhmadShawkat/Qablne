@@ -11,6 +11,7 @@ return [
     'provider' => 'مقدم الخدمة',
     'provider_availability' => 'الموعد المتاح',
     'provider_review' => 'التقييم',
+    'provider_application' => 'طلب مقدم خدمة',
     'question' => 'سؤال',
     'test_case' => 'حالة اختبار',
     'question_tag' => 'ارتباط السؤال بالوسم',

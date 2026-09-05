@@ -4,6 +4,7 @@ use App\Enums\UserRole;
 use App\Models\Category;
 use App\Models\Country;
 use App\Models\Provider;
+use App\Models\ProviderApplication;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
@@ -47,12 +48,18 @@ function onboardProviderForMarketplaceFlow(
         'years_experience' => 7,
     ], $overrides);
 
-    $providerId = $test->actingAs($user)
-        ->postJson('/api/provider/profile', $payload)
-        ->assertCreated()
-        ->json('data.id');
+    // Becoming a provider now goes through application + admin approval.
+    $test->actingAs($user)
+        ->postJson('/api/provider/applications', $payload)
+        ->assertCreated();
 
-    return Provider::query()->findOrFail($providerId);
+    $application = ProviderApplication::query()->where('user_id', $user->id)->firstOrFail();
+    $admin = User::factory()->create(['role' => UserRole::Admin]);
+    $test->actingAs($admin)
+        ->putJson("/api/admin/provider-applications/{$application->id}/approve")
+        ->assertOk();
+
+    return Provider::query()->where('user_id', $user->id)->firstOrFail();
 }
 
 it('publishes a newly onboarded active provider with the exact marketplace summary contract', function () {

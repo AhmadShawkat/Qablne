@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\CountryController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\LanguageController;
 use App\Http\Controllers\Api\ProfileController;
+use App\Http\Controllers\Api\ProviderApplicationController;
 use App\Http\Controllers\Api\ProviderController;
 use App\Http\Controllers\Api\QuestionController;
 use App\Http\Controllers\Api\QuestionTagController;
@@ -88,7 +89,10 @@ Route::middleware('auth:sanctum')->prefix('providers')->group(function () {
 Route::middleware('auth:sanctum')->prefix('provider')->group(function () {
     Route::put('profile', [ProviderController::class, 'updateProfile']);
     Route::get('profile', [ProviderController::class, 'getProfile']);
-    Route::post('profile', [ProviderController::class, 'storeProfile']);
+    // Becoming a provider is application + admin approval; there is no instant
+    // self-onboarding. See the admin provider-applications routes below.
+    Route::post('applications', [ProviderApplicationController::class, 'store']);
+    Route::get('application', [ProviderApplicationController::class, 'showOwn']);
     Route::get('availability', [ProviderController::class, 'availabilityManageIndex']);
     Route::post('availability', [ProviderController::class, 'availabilityStore']);
     Route::delete('availability/{availability}', [ProviderController::class, 'availabilityDestroy']);
@@ -140,6 +144,12 @@ Route::middleware('auth:sanctum')->prefix('admin')->group(function () {
     Route::get('/questions/{question}/test-cases', [TestCaseController::class, 'index']);
     Route::post('/questions/{question}/test-cases', [TestCaseController::class, 'store']);
     Route::delete('/test-cases/{test_case}', [TestCaseController::class, 'destroy']);
+
+    // Provider applications review
+    Route::get('/provider-applications', [ProviderApplicationController::class, 'index']);
+    Route::get('/provider-applications/{application}', [ProviderApplicationController::class, 'show']);
+    Route::put('/provider-applications/{application}/approve', [ProviderApplicationController::class, 'approve']);
+    Route::put('/provider-applications/{application}/reject', [ProviderApplicationController::class, 'reject']);
 });
 
 // ─── User Solved Questions ─────────────────────────────────────────

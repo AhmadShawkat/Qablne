@@ -11,6 +11,7 @@ return [
     'provider' => 'Provider',
     'provider_availability' => 'Availability slot',
     'provider_review' => 'Review',
+    'provider_application' => 'Provider application',
     'question' => 'Question',
     'test_case' => 'Test case',
     'question_tag' => 'Question Tag',
