@@ -38,6 +38,16 @@ return [
     'piston' => [
         'base_url' => env('PISTON_URL'),
         'compile_timeout_ms' => env('PISTON_COMPILE_TIMEOUT_MS', 10_000),
+
+        // Piston runtimes whose run script executes only the first file (e.g.
+        // Java's single-file source mode: `java Main.java`). For OOP questions
+        // in these languages the admin driver harness and the student code
+        // cannot be sent as two files — they must be merged into one source
+        // file. Comma-separated list of piston_language values.
+        'single_file_languages' => array_values(array_filter(array_map(
+            'trim',
+            explode(',', (string) env('PISTON_SINGLE_FILE_LANGUAGES', 'java'))
+        ))),
     ],
 
 ];

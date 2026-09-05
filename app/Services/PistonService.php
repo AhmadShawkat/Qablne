@@ -96,10 +96,19 @@ class PistonService
     }
 
     /**
-     * Build Piston's files list. For OOP the admin-authored driver harness is
-     * sent as the entrypoint (first file) and references the student's file by
-     * its source_file_name; the student's code is the second file. For cp/sql
-     * there is just the single student file.
+     * Build Piston's files list.
+     *
+     * For cp/sql there is just the single student file.
+     *
+     * For OOP the admin-authored driver harness is combined with the student's
+     * code. How depends on the runtime:
+     *  - Multi-file runtimes (e.g. Python): the driver is the entrypoint (first
+     *    file) and references the student's file by its source_file_name; the
+     *    student's code is a second file loaded at runtime.
+     *  - Single-file runtimes (e.g. Java's `java Main.java` mode, which executes
+     *    only the first file): the driver and student code are merged into one
+     *    source file, with imports hoisted to the top and the driver's entry
+     *    class (the one with `main`) placed first.
      *
      * @return array<int, array<string, string>>
      */
@@ -115,6 +124,14 @@ class PistonService
             return [$studentFile];
         }
 
+        if ($this->isSingleFileLanguage($language)) {
+            return [[
+                'name' => $language->source_file_name,
+                'content' => $this->mergeDriverAndStudent($language, (string) $driverCode, $sourceCode),
+                'encoding' => 'utf8',
+            ]];
+        }
+
         $extension = pathinfo((string) $language->source_file_name, PATHINFO_EXTENSION);
         $driverName = $extension === '' ? 'driver' : 'driver.'.$extension;
 
@@ -122,6 +139,53 @@ class PistonService
             ['name' => $driverName, 'content' => $driverCode, 'encoding' => 'utf8'],
             $studentFile,
         ];
+    }
+
+    private function isSingleFileLanguage(Language $language): bool
+    {
+        $languages = (array) config('services.piston.single_file_languages', []);
+
+        return in_array($language->piston_language, $languages, true);
+    }
+
+    /**
+     * Merge the driver harness and the student's source into one compilation
+     * unit for single-file runtimes. Import/using directives from both sources
+     * are de-duplicated and hoisted above every type declaration (required by
+     * Java/C#), then the driver body (which carries the entry point) is emitted
+     * before the student body.
+     */
+    private function mergeDriverAndStudent(Language $language, string $driverCode, string $studentCode): string
+    {
+        $imports = [];
+
+        $stripImports = function (string $code) use (&$imports): string {
+            $body = [];
+
+            foreach (preg_split('/\R/', $code) as $line) {
+                if (preg_match('/^\s*(import\s+[^;]+;|using\s+[^;]+;)\s*$/', $line)) {
+                    $imports[trim($line)] = true; // de-dupe by exact directive
+                } else {
+                    $body[] = $line;
+                }
+            }
+
+            return trim(implode("\n", $body));
+        };
+
+        $driverBody = $stripImports($driverCode);
+        $studentBody = $stripImports($studentCode);
+
+        $sections = [];
+
+        if ($imports !== []) {
+            $sections[] = implode("\n", array_keys($imports));
+        }
+
+        $sections[] = $driverBody;
+        $sections[] = $studentBody;
+
+        return implode("\n\n", array_filter($sections))."\n";
     }
 
     private function compileTimeoutMs(): int

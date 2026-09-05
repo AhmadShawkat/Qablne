@@ -249,3 +249,57 @@ it('runs OOP samples through Piston with the driver file', function () {
     Http::assertSent(fn (Request $request) => count($request['files']) === 2
         && $request['files'][0]['name'] === 'driver.py');
 });
+
+// ─── OOP on single-file runtimes (Java): driver + student merged ─────
+
+it('merges the OOP driver and student into one file for single-file (java) runtimes', function () {
+    config([
+        'services.piston.base_url' => 'http://piston:2000',
+        'services.piston.compile_timeout_ms' => 10_000,
+        'services.piston.single_file_languages' => ['java'],
+    ]);
+
+    $question = Question::factory()->oop()->create(['time_limit_ms' => 2000, 'memory_limit_mb' => 64]);
+    $language = Language::factory()->create([
+        'piston_language' => 'java',
+        'version' => '15.0.2',
+        'source_file_name' => 'Main.java',
+    ]);
+    $question->questionLanguages()->create([
+        'language_id' => $language->id,
+        'driver_code' => "import java.util.*;\npublic class driver {\n    public static void main(String[] a){ System.out.println(new Main().go()); }\n}",
+    ]);
+    TestCase::factory()->create(['question_id' => $question->id, 'expected_output' => '7', 'is_sample' => false]);
+    $submission = Submission::factory()->create([
+        'question_id' => $question->id,
+        'language_id' => $language->id,
+        'source_code' => "import java.util.*;\npublic class Main {\n    public int go(){ return 7; }\n}",
+        'status' => SubmissionStatus::Pending,
+    ]);
+
+    Http::preventStrayRequests();
+    Http::fake([
+        'http://piston:2000/api/v2/execute' => Http::response(['run' => [
+            'stdout' => "7\n", 'stderr' => '', 'code' => 0, 'signal' => null,
+            'message' => null, 'status' => null, 'wall_time' => 6, 'memory' => 2048,
+        ]]),
+    ]);
+
+    expect(grade($submission)->status)->toBe(SubmissionStatus::Accepted);
+
+    Http::assertSent(function (Request $request) {
+        $files = $request['files'];
+        $content = $files[0]['content'];
+
+        return count($files) === 1
+            && $files[0]['name'] === 'Main.java'
+            && str_contains($content, 'class driver')
+            && str_contains($content, 'class Main')
+            // the shared import is de-duplicated to a single directive...
+            && substr_count($content, 'import java.util.*;') === 1
+            // ...hoisted above every class declaration...
+            && strpos($content, 'import java.util.*;') < strpos($content, 'class driver')
+            // ...and the driver (entry point) precedes the student class.
+            && strpos($content, 'class driver') < strpos($content, 'class Main');
+    });
+});
