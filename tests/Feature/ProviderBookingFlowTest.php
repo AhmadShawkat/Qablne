@@ -6,6 +6,7 @@ use App\Models\Appointment;
 use App\Models\Category;
 use App\Models\Country;
 use App\Models\Provider;
+use App\Models\ProviderApplication;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -39,8 +40,8 @@ afterEach(function () {
 
 function prepareProviderBookingFlow($test): array
 {
-    $providerId = $test->actingAs($test->providerCandidate)
-        ->postJson('/api/provider/profile', [
+    $test->actingAs($test->providerCandidate)
+        ->postJson('/api/provider/applications', [
             'country_id' => $test->bookingCountry->id,
             'category_ids' => [$test->bookingCategory->id],
             'headline' => 'Senior backend interview provider',
@@ -51,11 +52,18 @@ function prepareProviderBookingFlow($test): array
             'timezone' => 'Asia/Hebron',
             'years_experience' => 8,
         ])
-        ->assertCreated()
-        ->json('data.id');
+        ->assertCreated();
+
+    $application = ProviderApplication::query()
+        ->where('user_id', $test->providerCandidate->id)
+        ->firstOrFail();
+    $admin = User::factory()->create(['role' => UserRole::Admin]);
+    $test->actingAs($admin)
+        ->putJson("/api/admin/provider-applications/{$application->id}/approve")
+        ->assertOk();
 
     $providerUser = $test->providerCandidate->fresh();
-    $provider = Provider::query()->findOrFail($providerId);
+    $provider = Provider::query()->where('user_id', $providerUser->id)->firstOrFail();
 
     $test->actingAs($providerUser)
         ->postJson('/api/provider/availability', [

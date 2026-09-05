@@ -5,6 +5,12 @@ return [
     'already_provider_profile' => 'يوجد بالفعل ملف مقدم خدمة لهذا الحساب.',
     'onboarding_conflict' => 'تتعارض عملية إنشاء ملف مقدم الخدمة مع بيانات مقدم خدمة موجودة.',
     'review_not_found' => 'لم تقم بتقييم مقدم الخدمة هذا.',
+    'application_already_pending' => 'لديك بالفعل طلب مقدم خدمة قيد المراجعة.',
+    'application_already_provider' => 'لديك بالفعل ملف مقدم خدمة.',
+    'application_not_pending' => 'تمت مراجعة هذا الطلب بالفعل.',
+    'application_not_found' => 'لم تقم بتقديم طلب مقدم خدمة.',
+    'application_approved' => 'تمت الموافقة على طلب مقدم الخدمة بنجاح.',
+    'application_rejected' => 'تم رفض طلب مقدم الخدمة.',
     'validation' => [
         'hour_price_required' => 'سعر الساعة لـ :model مطلوب',
         'hour_price_numeric' => 'يجب أن يكون سعر الساعة لـ :model رقمًا',
@@ -54,6 +60,9 @@ return [
         'review_rating_between' => 'يجب أن يكون تقييم :model بين 1 و5.',
         'review_comment_string' => 'يجب أن يكون تعليق :model نصاً.',
         'review_comment_max' => 'يجب ألا يتجاوز تعليق :model 1000 حرف.',
+        'application_status_in' => 'حالة :model المحددة غير صالحة.',
+        'application_note_string' => 'يجب أن تكون ملاحظة :model نصاً.',
+        'application_note_max' => 'يجب ألا تتجاوز ملاحظة :model 500 حرف.',
         'no_provider_profile' => 'ليس لديك ملف مقدم خدمة.',
     ],
 ];

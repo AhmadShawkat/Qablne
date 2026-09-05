@@ -15,7 +15,7 @@ use Illuminate\Notifications\Notifiable;
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable, Filterable;
+    use Filterable, HasFactory, Notifiable;
 
     protected $fillable = [
         'name',
@@ -34,9 +34,9 @@ class User extends Authenticatable
     {
         return [
             'email_verified_at' => 'datetime',
-            'password'          => 'hashed',
-            'role'              => UserRole::class,
-            'status'            => UserStatus::class,
+            'password' => 'hashed',
+            'role' => UserRole::class,
+            'status' => UserStatus::class,
         ];
     }
 
@@ -63,6 +63,11 @@ class User extends Authenticatable
     public function solvedQuestions(): HasMany
     {
         return $this->hasMany(UserSolvedQuestion::class);
+    }
+
+    public function providerApplications(): HasMany
+    {
+        return $this->hasMany(ProviderApplication::class);
     }
 
     public function createdQuestions(): HasMany

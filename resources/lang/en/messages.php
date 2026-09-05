@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'solved_questions_retrieved' => 'Solved questions retrieved successfully',
     'retrieved' => ':model retrieved successfully',
     'list_retrieved' => ':model list retrieved successfully',
     'creation_form' => ':model creation form retrieved successfully',
@@ -8,12 +9,16 @@ return [
     'updated' => ':model updated successfully',
     'deleted' => ':model deleted successfully',
     'progress_retrieved' => 'Progress retrieved successfully',
+    'suggestions_retrieved' => 'Suggestions retrieved successfully',
     'sample_run_completed' => 'Sample run completed.',
     'sample_run_unavailable' => 'The sample execution service is unavailable.',
     'models' => [
         'company_question' => 'Company–Question Link',
     ],
     'validation' => [
+        'solved_date_required' => 'The solved date is required.',
+        'solved_date_format' => 'The solved date must be a valid calendar date in YYYY-MM-DD format.',
+        'solved_owner_prohibited' => 'Solved questions may only be requested for the authenticated account.',
         'name_required' => 'The :model name is required',
         'name_string' => 'The :model name must be text',
         'name_max' => 'The :model name may not be longer than 255 characters',
@@ -49,6 +54,7 @@ return [
         'question_company_integer' => 'The :model company ID must be an integer.',
         'question_company_min' => 'The :model company ID must be a positive integer.',
         'question_company_exists' => 'The selected :model company does not exist.',
+        'question_solved_boolean' => 'The :model solved filter must be true or false.',
         'page_integer' => 'The :model page must be an integer.',
         'page_min' => 'The :model page must be a positive integer.',
         'per_page_integer' => 'The :model per page value must be an integer.',

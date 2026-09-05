@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'solved_questions_retrieved' => 'تم استرجاع الأسئلة المحلولة بنجاح',
     'retrieved' => 'تم استرجاع :model بنجاح',
     'list_retrieved' => 'تم استرجاع قائمة :model بنجاح',
     'creation_form' => 'تم استرجاع نموذج إنشاء :model بنجاح',
@@ -8,12 +9,16 @@ return [
     'updated' => 'تم تحديث :model بنجاح',
     'deleted' => 'تم حذف :model بنجاح',
     'progress_retrieved' => 'تم استرجاع التقدم بنجاح',
+    'suggestions_retrieved' => 'تم استرجاع الاقتراحات بنجاح',
     'sample_run_completed' => 'اكتمل تشغيل الأمثلة.',
     'sample_run_unavailable' => 'خدمة تشغيل الأمثلة غير متاحة.',
     'models' => [
         'company_question' => 'رابط الشركة والسؤال',
     ],
     'validation' => [
+        'solved_date_required' => 'تاريخ الحل مطلوب.',
+        'solved_date_format' => 'يجب أن يكون تاريخ الحل تاريخًا صحيحًا بالتنسيق YYYY-MM-DD.',
+        'solved_owner_prohibited' => 'يمكن طلب الأسئلة المحلولة للحساب المسجل دخوله فقط.',
         'name_required' => 'اسم :model مطلوب',
         'name_string' => 'يجب أن يكون اسم :model نصًا',
         'name_max' => 'يجب ألا يتجاوز اسم :model 255 حرفًا',
@@ -49,6 +54,7 @@ return [
         'question_company_integer' => 'يجب أن يكون معرّف شركة :model عدداً صحيحاً.',
         'question_company_min' => 'يجب أن يكون معرّف شركة :model عدداً صحيحاً موجباً.',
         'question_company_exists' => 'شركة :model المحددة غير موجودة.',
+        'question_solved_boolean' => 'يجب أن يكون مُرشِّح حل :model إما صحيحاً أو خطأ.',
         'page_integer' => 'يجب أن تكون صفحة :model عدداً صحيحاً.',
         'page_min' => 'يجب أن تكون صفحة :model عدداً صحيحاً موجباً.',
         'per_page_integer' => 'يجب أن يكون عدد عناصر :model في الصفحة عدداً صحيحاً.',

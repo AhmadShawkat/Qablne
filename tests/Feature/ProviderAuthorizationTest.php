@@ -68,11 +68,11 @@ it('allows only regular users to pass provider onboarding authorization', functi
         ->and(Gate::forUser($this->admin)->allows('createOwn', Provider::class))->toBeFalse();
 });
 
-it('forbids providers and admins from the provider onboarding endpoint', function (UserRole $role) {
+it('forbids providers and admins from the provider application endpoint', function (UserRole $role) {
     $user = $role === UserRole::Provider ? $this->providerUser : $this->admin;
 
     $this->actingAs($user)
-        ->postJson('/api/provider/profile', validProviderAuthorizationPayload())
+        ->postJson('/api/provider/applications', validProviderAuthorizationPayload())
         ->assertForbidden();
 })->with([
     'provider' => UserRole::Provider,

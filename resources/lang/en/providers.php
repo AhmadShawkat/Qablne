@@ -5,6 +5,12 @@ return [
     'already_provider_profile' => 'A provider profile already exists for this account.',
     'onboarding_conflict' => 'Provider onboarding conflicts with existing provider data.',
     'review_not_found' => 'You have not reviewed this provider.',
+    'application_already_pending' => 'You already have a pending provider application.',
+    'application_already_provider' => 'You already have a provider profile.',
+    'application_not_pending' => 'This application has already been reviewed.',
+    'application_not_found' => 'You have not submitted a provider application.',
+    'application_approved' => 'Provider application approved successfully.',
+    'application_rejected' => 'Provider application rejected.',
     'validation' => [
         'hour_price_required' => 'The :model hour price is required',
         'hour_price_numeric' => 'The :model hour price must be a number',
@@ -54,6 +60,9 @@ return [
         'review_rating_between' => 'The :model rating must be between 1 and 5.',
         'review_comment_string' => 'The :model comment must be text.',
         'review_comment_max' => 'The :model comment may not be longer than 1000 characters.',
+        'application_status_in' => 'The selected :model status is invalid.',
+        'application_note_string' => 'The :model note must be text.',
+        'application_note_max' => 'The :model note may not be longer than 500 characters.',
         'no_provider_profile' => 'You do not have a provider profile.',
     ],
 ];

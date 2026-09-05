@@ -6,6 +6,7 @@ use App\Models\Appointment;
 use App\Models\Category;
 use App\Models\Country;
 use App\Models\Provider;
+use App\Models\ProviderApplication;
 use App\Models\ProviderAvailability;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -44,14 +45,21 @@ afterEach(function () {
 
 function onboardProviderForAvailabilityFlow($test, array $overrides = []): array
 {
-    $providerId = $test->actingAs($test->regularUser)
-        ->postJson('/api/provider/profile', array_replace($test->onboardingPayload, $overrides))
-        ->assertCreated()
-        ->json('data.id');
+    $test->actingAs($test->regularUser)
+        ->postJson('/api/provider/applications', array_replace($test->onboardingPayload, $overrides))
+        ->assertCreated();
+
+    $application = ProviderApplication::query()
+        ->where('user_id', $test->regularUser->id)
+        ->firstOrFail();
+    $admin = User::factory()->create(['role' => UserRole::Admin]);
+    $test->actingAs($admin)
+        ->putJson("/api/admin/provider-applications/{$application->id}/approve")
+        ->assertOk();
 
     return [
         $test->regularUser->fresh(),
-        Provider::query()->findOrFail($providerId),
+        Provider::query()->where('user_id', $test->regularUser->id)->firstOrFail(),
     ];
 }
 

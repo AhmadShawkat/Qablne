@@ -12,6 +12,12 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 
+/**
+ * Becoming a provider is now application + admin approval (see
+ * ProviderApplicationTest for the full flow). These tests cover the shared
+ * onboarding validation at the application endpoint and the provider-creation
+ * service invariants that approval relies on.
+ */
 function validProviderOnboardingPayload(array $overrides = []): array
 {
     $country = Country::query()->create([
@@ -35,100 +41,24 @@ function validProviderOnboardingPayload(array $overrides = []): array
     ], $overrides);
 }
 
-it('atomically creates a complete provider profile and promotes the regular user', function () {
-    $user = User::factory()->create(['role' => UserRole::User]);
-    $user->profile()->create(['bio' => 'Old biography']);
-    $payload = validProviderOnboardingPayload();
-
-    $response = $this->actingAs($user)->postJson('/api/provider/profile', $payload);
-
-    $response->assertCreated()
-        ->assertJsonPath('data.user.id', $user->id)
-        ->assertJsonPath('data.headline', 'Technical interview provider')
-        ->assertJsonPath('data.biography', 'Experienced technical interviewer.')
-        ->assertJsonPath('data.currency', 'USD')
-        ->assertJsonPath('data.phone_number', $payload['phone_number'])
-        ->assertJsonPath('data.country.dial_code', '+970')
-        ->assertJsonPath('data.categories.0.id', $payload['category_ids'][0]);
-
-    $provider = Provider::query()->where('user_id', $user->id)->firstOrFail();
-
-    $this->assertDatabaseHas('providers', [
-        'id' => $provider->id,
-        'user_id' => $user->id,
-        'country_id' => $payload['country_id'],
-        'headline' => 'Technical interview provider',
-        'hour_price' => 100,
-        'currency' => 'USD',
-        'phone_number' => $payload['phone_number'],
-        'timezone' => 'Asia/Hebron',
-        'years_experience' => 5,
-        'is_active' => true,
-    ]);
-    $this->assertDatabaseHas('category_provider', [
-        'provider_id' => $provider->id,
-        'category_id' => $payload['category_ids'][0],
-    ]);
-    $this->assertDatabaseHas('profiles', [
-        'user_id' => $user->id,
-        'bio' => 'Experienced technical interviewer.',
-    ]);
-    expect($user->fresh()->role)->toBe(UserRole::Provider);
-});
-
-it('keeps private own-profile fields out of the public provider response', function () {
-    $user = User::factory()->create(['role' => UserRole::User]);
-    $payload = validProviderOnboardingPayload();
-
-    $providerId = $this->actingAs($user)
-        ->postJson('/api/provider/profile', $payload)
-        ->assertCreated()
-        ->json('data.id');
-
-    $this->actingAs($user->fresh())
-        ->getJson("/api/providers/{$providerId}")
-        ->assertOk()
-        ->assertJsonMissingPath('data.phone_number')
-        ->assertJsonMissingPath('data.country.dial_code');
-});
-
-it('validates required onboarding fields', function () {
-    $user = User::factory()->create(['role' => UserRole::User]);
-
-    $this->actingAs($user)
-        ->postJson('/api/provider/profile', [])
-        ->assertUnprocessable()
-        ->assertJsonValidationErrors([
-            'country_id',
-            'category_ids',
-            'hour_price',
-            'currency',
-            'phone_number',
-            'timezone',
-        ]);
-
-    expect($user->fresh()->role)->toBe(UserRole::User)
-        ->and($user->provider()->exists())->toBeFalse();
-});
-
-it('validates duplicate phone numbers during onboarding', function () {
+it('validates duplicate phone numbers when applying', function () {
     $existingProvider = Provider::factory()->create(['phone_number' => '555123456']);
     $user = User::factory()->create(['role' => UserRole::User]);
 
     $this->actingAs($user)
-        ->postJson('/api/provider/profile', validProviderOnboardingPayload([
+        ->postJson('/api/provider/applications', validProviderOnboardingPayload([
             'phone_number' => $existingProvider->phone_number,
         ]))
         ->assertUnprocessable()
         ->assertJsonValidationErrors(['phone_number']);
 });
 
-it('validates country categories and timezone during onboarding', function () {
+it('validates country categories and timezone when applying', function () {
     $user = User::factory()->create(['role' => UserRole::User]);
     $category = Category::factory()->create();
 
     $this->actingAs($user)
-        ->postJson('/api/provider/profile', validProviderOnboardingPayload([
+        ->postJson('/api/provider/applications', validProviderOnboardingPayload([
             'country_id' => 999999,
             'category_ids' => [$category->id, $category->id],
             'timezone' => 'Not/A_Timezone',
@@ -137,24 +67,12 @@ it('validates country categories and timezone during onboarding', function () {
         ->assertJsonValidationErrors(['country_id', 'category_ids.0', 'timezone']);
 });
 
-it('returns conflict for a stale regular user with an existing provider profile', function () {
-    $user = User::factory()->create(['role' => UserRole::User]);
-    Provider::factory()->create(['user_id' => $user->id]);
-
-    $this->actingAs($user)
-        ->postJson('/api/provider/profile', validProviderOnboardingPayload())
-        ->assertConflict()
-        ->assertJsonPath('success', false);
-
-    expect($user->fresh()->role)->toBe(UserRole::User);
-});
-
-it('returns conflict when a soft-deleted provider profile belongs to the regular user', function () {
+it('returns conflict when a soft-deleted provider profile belongs to the applicant', function () {
     $user = User::factory()->create(['role' => UserRole::User]);
     Provider::factory()->create(['user_id' => $user->id])->delete();
 
     $this->actingAs($user)
-        ->postJson('/api/provider/profile', validProviderOnboardingPayload())
+        ->postJson('/api/provider/applications', validProviderOnboardingPayload())
         ->assertConflict();
 
     expect($user->fresh()->role)->toBe(UserRole::User);
