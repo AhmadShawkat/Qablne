@@ -15,7 +15,7 @@ class SampleRunResource extends JsonResource
     {
         return [
             'question_id' => (int) $this->resource['question_id'],
-            'language_id' => (int) $this->resource['language_id'],
+            'language_id' => $this->nullableInteger($this->resource['language_id']),
             'status' => $this->statusValue($this->resource['status']),
             'passed_count' => (int) $this->resource['passed_count'],
             'total_count' => (int) $this->resource['total_count'],

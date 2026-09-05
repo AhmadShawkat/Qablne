@@ -33,6 +33,7 @@ class Question extends Model
         'input_format',
         'output_format',
         'schema_sql',
+        'is_ordered',
         'time_limit_ms',
         'memory_limit_mb',
         'difficulty',
@@ -44,6 +45,7 @@ class Question extends Model
 
             'difficulty' => QuestionsDifficulty::class,
             'question_type' => QuestionsType::class,
+            'is_ordered' => 'boolean',
         ];
 
     public function creator(): BelongsTo

@@ -110,5 +110,6 @@ return [
         'sample_run_user_id_prohibited' => 'A sample run cannot target another user.',
         'sample_run_piston_language_prohibited' => 'Use language_id to select a language.',
         'sample_run_driver_code_prohibited' => 'Driver code cannot be supplied for a sample run.',
+        'sql_language_prohibited' => 'A language must not be provided for SQL questions.',
     ],
 ];

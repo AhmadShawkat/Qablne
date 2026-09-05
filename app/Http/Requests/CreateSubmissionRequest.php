@@ -6,7 +6,6 @@ use App\Enums\QuestionsType;
 use App\Models\Question;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Validator;
 
 class CreateSubmissionRequest extends FormRequest
 {
@@ -23,18 +22,29 @@ class CreateSubmissionRequest extends FormRequest
         $questionId = $question instanceof Question
             ? $question->getKey()
             : $question;
+        $type = $question instanceof Question ? $question->question_type : null;
 
-        return [
-            'language_id' => [
+        $rules = [
+            'source_code' => ['required', 'string', 'max:'.self::MAX_SOURCE_CODE_LENGTH],
+        ];
+
+        // SQL runs in an in-app SQLite engine with no language selection, so a
+        // language must not be sent. cp/oop pick an active language attached to
+        // the question.
+        if ($type === QuestionsType::Sql) {
+            $rules['language_id'] = ['prohibited'];
+        } else {
+            $rules['language_id'] = [
                 'required',
                 'integer',
                 Rule::exists('languages', 'id')
                     ->where(fn ($query) => $query->where('is_active', true)),
                 Rule::exists('question_language', 'language_id')
                     ->where(fn ($query) => $query->where('question_id', $questionId)),
-            ],
-            'source_code' => ['required', 'string', 'max:'.self::MAX_SOURCE_CODE_LENGTH],
-        ];
+            ];
+        }
+
+        return $rules;
     }
 
     public function messages(): array
@@ -59,26 +69,9 @@ class CreateSubmissionRequest extends FormRequest
                 'model' => trans('models.submission'),
                 'max' => self::MAX_SOURCE_CODE_LENGTH,
             ]),
+            'language_id.prohibited' => trans('messages.validation.sql_language_prohibited', [
+                'model' => trans('models.submission'),
+            ]),
         ];
-    }
-
-    public function withValidator(Validator $validator): void
-    {
-        $validator->after(function (Validator $validator) {
-            $question = $this->route('question');
-
-            if ($question instanceof Question
-                && $question->question_type !== QuestionsType::Cp) {
-                $validator->errors()->add(
-                    'question',
-                    $this->unsupportedQuestionTypeMessage()
-                );
-            }
-        });
-    }
-
-    protected function unsupportedQuestionTypeMessage(): string
-    {
-        return trans('messages.validation.submission_question_type_unsupported');
     }
 }

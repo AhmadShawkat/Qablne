@@ -110,5 +110,6 @@ return [
         'sample_run_user_id_prohibited' => 'لا يمكن توجيه تشغيل المثال إلى مستخدم آخر.',
         'sample_run_piston_language_prohibited' => 'استخدم language_id لاختيار اللغة.',
         'sample_run_driver_code_prohibited' => 'لا يمكن إرسال كود التشغيل مع تشغيل المثال.',
+        'sql_language_prohibited' => 'يجب عدم إرسال لغة لأسئلة SQL.',
     ],
 ];

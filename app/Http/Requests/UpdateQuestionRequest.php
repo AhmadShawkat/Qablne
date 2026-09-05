@@ -70,6 +70,7 @@ class UpdateQuestionRequest extends FormRequest
                 Rule::prohibitedIf(in_array($type, ['cp', 'oop'], true)),
                 'string',
             ],
+            'is_ordered' => ['sometimes', 'boolean'],
             'time_limit_ms' => ['nullable', 'integer', 'min:1', 'max:10000'],
             'memory_limit_mb' => ['nullable', 'integer', 'min:1', 'max:1024'],
             'difficulty' => ['sometimes', 'string', 'in:easy,medium,hard'],

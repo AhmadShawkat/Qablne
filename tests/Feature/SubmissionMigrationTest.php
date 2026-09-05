@@ -53,8 +53,10 @@ it('inserts a fresh submission with language id and no legacy language value', f
 
     $columns = collect(Schema::getColumns('submissions'))->keyBy('name');
 
+    // language_id is nullable so SQL submissions (which run in-app with no
+    // language) can store null; cp/oop always populate it.
     expect($columns)->toHaveKey('language_id')
-        ->and($columns['language_id']['nullable'])->toBeFalse()
+        ->and($columns['language_id']['nullable'])->toBeTrue()
         ->and($columns)->not->toHaveKeys(['language', 'language_version']);
 
     $this->assertDatabaseHas('submissions', [

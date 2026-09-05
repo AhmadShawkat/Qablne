@@ -17,11 +17,6 @@ dataset('sample-run capable roles', [
     'admin' => [UserRole::Admin],
 ]);
 
-dataset('unsupported sample-run question types', [
-    'OOP' => ['oop'],
-    'SQL' => ['sql'],
-]);
-
 beforeEach(function () {
     config([
         'services.piston.base_url' => 'http://piston:2000',
@@ -225,16 +220,6 @@ it('requires source code and enforces the shared size limit', function () {
         ->assertUnprocessable()
         ->assertJsonValidationErrors('source_code');
 });
-
-it('rejects unsupported OOP and SQL sample runs', function (string $questionType) {
-    $actor = User::factory()->create();
-    $this->question->update(['question_type' => $questionType]);
-
-    $this->actingAs($actor)
-        ->postJson("/api/questions/{$this->question->id}/run", $this->payload)
-        ->assertUnprocessable()
-        ->assertJsonValidationErrors('question');
-})->with('unsupported sample-run question types');
 
 it('returns a validation error when a CP question has no samples', function () {
     $actor = User::factory()->create();
