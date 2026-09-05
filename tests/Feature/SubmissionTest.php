@@ -22,15 +22,6 @@ dataset('non-admin submission roles', [
     'provider' => [UserRole::Provider],
 ]);
 
-dataset('unsupported submission role and type combinations', [
-    'user OOP' => [UserRole::User, 'oop'],
-    'user SQL' => [UserRole::User, 'sql'],
-    'provider OOP' => [UserRole::Provider, 'oop'],
-    'provider SQL' => [UserRole::Provider, 'sql'],
-    'admin OOP' => [UserRole::Admin, 'oop'],
-    'admin SQL' => [UserRole::Admin, 'sql'],
-]);
-
 beforeEach(function () {
     $this->question = Question::factory()->create();
     $this->language = Language::factory()->create();
@@ -154,25 +145,47 @@ it('rejects an inactive language for every role', function (UserRole $role) {
     Queue::assertNothingPushed();
 })->with('submission-capable roles');
 
-it('rejects unsupported OOP and SQL submissions for every role', function (
-    UserRole $role,
-    string $questionType
-) {
+it('accepts an OOP submission and dispatches grading for every role', function (UserRole $role) {
     Queue::fake();
     $actor = User::factory()->create(['role' => $role]);
-    $this->question->update(['question_type' => $questionType]);
+    $this->question->update(['question_type' => 'oop']);
 
     $this->actingAs($actor)
         ->postJson("/api/questions/{$this->question->id}/submissions", [
             'language_id' => $this->language->id,
-            'source_code' => 'unsupported submission',
+            'source_code' => 'class Solution {}',
+        ])
+        ->assertCreated();
+
+    $this->assertDatabaseCount('submissions', 1);
+    Queue::assertPushed(GradingJob::class);
+})->with('submission-capable roles');
+
+it('accepts a SQL submission without a language and rejects a supplied language', function () {
+    Queue::fake();
+    $actor = User::factory()->create(['role' => UserRole::User]);
+    $sql = Question::factory()->sql()->create();
+
+    // A language must not be sent for SQL.
+    $this->actingAs($actor)
+        ->postJson("/api/questions/{$sql->id}/submissions", [
+            'language_id' => $this->language->id,
+            'source_code' => 'SELECT 1',
         ])
         ->assertUnprocessable()
-        ->assertJsonValidationErrors('question');
+        ->assertJsonValidationErrors('language_id');
 
-    $this->assertDatabaseCount('submissions', 0);
-    Queue::assertNothingPushed();
-})->with('unsupported submission role and type combinations');
+    // Without a language it is accepted and queued, with a null language_id.
+    $this->actingAs($actor)
+        ->postJson("/api/questions/{$sql->id}/submissions", [
+            'source_code' => 'SELECT 1',
+        ])
+        ->assertCreated()
+        ->assertJsonPath('data.language_id', null);
+
+    $this->assertDatabaseCount('submissions', 1);
+    Queue::assertPushed(GradingJob::class);
+});
 
 it('preserves required field validation for every role', function (UserRole $role) {
     $actor = User::factory()->create(['role' => $role]);

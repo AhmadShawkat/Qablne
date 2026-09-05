@@ -40,6 +40,8 @@ class CreateQuestionRequest extends FormRequest
                 Rule::prohibitedIf(in_array($type, ['cp', 'oop'], true)),
                 'string',
             ],
+            // SQL only: require exact row order (ORDER BY problems). Ignored elsewhere.
+            'is_ordered' => ['sometimes', 'boolean'],
             'time_limit_ms' => ['nullable', 'integer', 'min:1', 'max:10000'],
             'memory_limit_mb' => ['nullable', 'integer', 'min:1', 'max:1024'],
             'difficulty' => ['required', 'string', 'in:easy,medium,hard'],

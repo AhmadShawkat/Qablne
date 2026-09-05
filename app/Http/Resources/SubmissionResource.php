@@ -17,7 +17,7 @@ class SubmissionResource extends JsonResource
         return [
             'id' => (int) $this->id,
             'question_id' => (int) $this->question_id,
-            'language_id' => (int) $this->language_id,
+            'language_id' => $this->language_id === null ? null : (int) $this->language_id,
             'source_code' => (string) $this->source_code,
             'status' => $this->status instanceof SubmissionStatus
                 ? $this->status->value

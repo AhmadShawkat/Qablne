@@ -46,7 +46,8 @@ class PistonService
         Question $question,
         Language $language,
         string $sourceCode,
-        TestCase $testCase
+        TestCase $testCase,
+        ?string $driverCode = null
     ): array {
         $timeLimitMs = (int) ($question->time_limit_ms ?? 3000);
         $compileTimeoutMs = $this->compileTimeoutMs();
@@ -61,11 +62,7 @@ class PistonService
                 ->post('/api/v2/execute', [
                     'language' => $language->piston_language,
                     'version' => $language->version,
-                    'files' => [[
-                        'name' => $language->source_file_name,
-                        'content' => $sourceCode,
-                        'encoding' => 'utf8',
-                    ]],
+                    'files' => $this->buildFiles($language, $sourceCode, $driverCode),
                     'stdin' => $testCase->input ?? '',
                     'args' => [],
                     'run_timeout' => $timeLimitMs,
@@ -96,6 +93,35 @@ class PistonService
         }
 
         return $response->json();
+    }
+
+    /**
+     * Build Piston's files list. For OOP the admin-authored driver harness is
+     * sent as the entrypoint (first file) and references the student's file by
+     * its source_file_name; the student's code is the second file. For cp/sql
+     * there is just the single student file.
+     *
+     * @return array<int, array<string, string>>
+     */
+    private function buildFiles(Language $language, string $sourceCode, ?string $driverCode): array
+    {
+        $studentFile = [
+            'name' => $language->source_file_name,
+            'content' => $sourceCode,
+            'encoding' => 'utf8',
+        ];
+
+        if (! filled($driverCode)) {
+            return [$studentFile];
+        }
+
+        $extension = pathinfo((string) $language->source_file_name, PATHINFO_EXTENSION);
+        $driverName = $extension === '' ? 'driver' : 'driver.'.$extension;
+
+        return [
+            ['name' => $driverName, 'content' => $driverCode, 'encoding' => 'utf8'],
+            $studentFile,
+        ];
     }
 
     private function compileTimeoutMs(): int

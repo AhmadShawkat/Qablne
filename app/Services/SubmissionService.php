@@ -18,7 +18,8 @@ class SubmissionService extends BaseService
     protected string $model = Submission::class;
 
     public function __construct(
-        private readonly PistonService $pistonService
+        private readonly PistonService $pistonService,
+        private readonly SqlExecutionService $sqlExecutionService
     ) {
         parent::__construct();
     }
@@ -43,10 +44,6 @@ class SubmissionService extends BaseService
 
         $submission->loadMissing(['language', 'question']);
 
-        if ($submission->question->question_type !== QuestionsType::Cp) {
-            throw new RuntimeException('Only CP submissions can be graded.');
-        }
-
         $testCases = $submission->question->testCases()
             ->orderBy('id')
             ->get();
@@ -63,9 +60,10 @@ class SubmissionService extends BaseService
             'stderr' => null,
         ]);
 
-        $result = $this->evaluateCases(
+        $result = $this->evaluateForType(
             $submission->question,
             $submission->language,
+            $submission->language_id,
             $submission->source_code,
             $testCases
         );
@@ -112,17 +110,8 @@ class SubmissionService extends BaseService
      *
      * @return array<string, mixed>
      */
-    public function runSamples(Question $question, int $languageId, string $sourceCode): array
+    public function runSamples(Question $question, ?int $languageId, string $sourceCode): array
     {
-        if ($question->question_type !== QuestionsType::Cp) {
-            throw new RuntimeException('Only CP sample runs are supported.');
-        }
-
-        $questionLanguage = $question->questionLanguages()
-            ->with('language')
-            ->where('language_id', $languageId)
-            ->firstOrFail();
-
         $testCases = $question->testCases()
             ->sample()
             ->orderBy('id')
@@ -132,6 +121,22 @@ class SubmissionService extends BaseService
             throw new RuntimeException('Question has no sample test cases configured.');
         }
 
+        if ($question->question_type === QuestionsType::Sql) {
+            return array_merge([
+                'question_id' => (int) $question->id,
+                'language_id' => null,
+            ], $this->evaluateSqlCases($question, $sourceCode, $testCases));
+        }
+
+        $questionLanguage = $question->questionLanguages()
+            ->with('language')
+            ->where('language_id', $languageId)
+            ->firstOrFail();
+
+        $driverCode = $question->question_type === QuestionsType::Oop
+            ? $questionLanguage->driver_code
+            : null;
+
         return array_merge([
             'question_id' => (int) $question->id,
             'language_id' => (int) $questionLanguage->language->id,
@@ -139,7 +144,8 @@ class SubmissionService extends BaseService
             $question,
             $questionLanguage->language,
             $sourceCode,
-            $testCases
+            $testCases,
+            $driverCode
         ));
     }
 
@@ -187,6 +193,32 @@ class SubmissionService extends BaseService
     }
 
     /**
+     * Dispatch to the right grading engine for the question type: in-app SQLite
+     * row-set comparison for sql, and the Piston stdout pipeline for cp/oop
+     * (oop additionally sends the language's driver harness).
+     *
+     * @param  Collection<int, TestCase>  $testCases
+     * @return array<string, mixed>
+     */
+    private function evaluateForType(
+        Question $question,
+        ?Language $language,
+        ?int $languageId,
+        string $sourceCode,
+        Collection $testCases
+    ): array {
+        if ($question->question_type === QuestionsType::Sql) {
+            return $this->evaluateSqlCases($question, $sourceCode, $testCases);
+        }
+
+        $driverCode = $question->question_type === QuestionsType::Oop
+            ? $question->questionLanguages()->where('language_id', $languageId)->value('driver_code')
+            : null;
+
+        return $this->evaluateCases($question, $language, $sourceCode, $testCases, $driverCode);
+    }
+
+    /**
      * @param  Collection<int, TestCase>  $testCases
      * @return array<string, mixed>
      */
@@ -194,7 +226,8 @@ class SubmissionService extends BaseService
         Question $question,
         Language $language,
         string $sourceCode,
-        Collection $testCases
+        Collection $testCases,
+        ?string $driverCode = null
     ): array {
         $status = SubmissionStatus::Accepted;
         $failedTestCaseId = null;
@@ -209,7 +242,8 @@ class SubmissionService extends BaseService
                 $question,
                 $language,
                 $sourceCode,
-                $testCase
+                $testCase,
+                $driverCode
             );
             $compile = $response['compile'] ?? null;
             $run = $response['run'] ?? [];
@@ -284,6 +318,124 @@ class SubmissionService extends BaseService
             'failed_test_case_id' => $failedTestCaseId,
             'test_cases' => $caseResults,
         ];
+    }
+
+    /**
+     * Grade a SQL question: run the student's query against an in-memory SQLite
+     * seeded with the question schema, and compare the result rows to each test
+     * case's expected_result. Short-circuits on the first failing case, matching
+     * the Piston engine's contract and result shape.
+     *
+     * @param  Collection<int, TestCase>  $testCases
+     * @return array<string, mixed>
+     */
+    private function evaluateSqlCases(
+        Question $question,
+        string $sourceCode,
+        Collection $testCases
+    ): array {
+        $status = SubmissionStatus::Accepted;
+        $failedTestCaseId = null;
+        $stderr = null;
+        $passedCount = 0;
+        $caseResults = [];
+
+        foreach ($testCases as $testCase) {
+            $expected = is_array($testCase->expected_result) ? $testCase->expected_result : [];
+
+            try {
+                $rows = $this->sqlExecutionService->run($question->schema_sql, $sourceCode);
+                $caseStatus = $this->rowsMatch($rows, $expected, (bool) $question->is_ordered)
+                    ? SubmissionStatus::Accepted
+                    : SubmissionStatus::WrongAnswer;
+                $actualOutput = (string) json_encode($rows);
+                $caseStderr = null;
+            } catch (\Throwable $exception) {
+                $caseStatus = SubmissionStatus::RuntimeError;
+                $actualOutput = '';
+                $caseStderr = $exception->getMessage();
+            }
+
+            $caseResults[] = [
+                'sample_test_case_id' => (int) $testCase->id,
+                'status' => $caseStatus,
+                'input' => $testCase->input,
+                'expected_output' => (string) json_encode($expected),
+                'actual_output' => $actualOutput,
+                'time_ms' => null,
+                'memory_kb' => null,
+                'stderr' => $caseStderr,
+            ];
+
+            if ($caseStatus === SubmissionStatus::Accepted) {
+                $passedCount++;
+
+                continue;
+            }
+
+            $status = $caseStatus;
+            $failedTestCaseId = (int) $testCase->id;
+
+            if ($caseStatus === SubmissionStatus::RuntimeError) {
+                $stderr = $caseStderr;
+            }
+
+            break;
+        }
+
+        return [
+            'status' => $status,
+            'passed_count' => $passedCount,
+            'total_count' => $testCases->count(),
+            'time_ms' => null,
+            'memory_kb' => null,
+            'stderr' => $stderr,
+            'failed_test_case_id' => $failedTestCaseId,
+            'test_cases' => $caseResults,
+        ];
+    }
+
+    /**
+     * Compare student result rows to the expected row set. Unordered by default
+     * (multiset comparison); exact-sequence when the question is ordered. Values
+     * are stringified so 1 and "1" match across the JSON/SQLite boundary.
+     *
+     * @param  array<int, array<string, mixed>>  $actual
+     * @param  array<int, array<string, mixed>>  $expected
+     */
+    private function rowsMatch(array $actual, array $expected, bool $ordered): bool
+    {
+        if (count($actual) !== count($expected)) {
+            return false;
+        }
+
+        $actualRows = array_map([$this, 'normalizeRow'], $actual);
+        $expectedRows = array_map([$this, 'normalizeRow'], $expected);
+
+        if ($ordered) {
+            return $actualRows === $expectedRows;
+        }
+
+        $actualSerialized = array_map('serialize', $actualRows);
+        $expectedSerialized = array_map('serialize', $expectedRows);
+        sort($actualSerialized);
+        sort($expectedSerialized);
+
+        return $actualSerialized === $expectedSerialized;
+    }
+
+    /**
+     * @param  array<string, mixed>  $row
+     * @return array<string, string|null>
+     */
+    private function normalizeRow(array $row): array
+    {
+        ksort($row);
+
+        return array_map(
+            fn ($value) => $value === null ? null : (string) $value,
+            $row
+        );
     }
 
     private function timeMetric(array $stage): ?int
