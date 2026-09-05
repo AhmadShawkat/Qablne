@@ -69,6 +69,7 @@ Route::middleware('auth:sanctum')->get('/languages', [LanguageController::class,
 
 // ─── Dashboard (own progress; any authenticated role) ───────────────
 Route::middleware('auth:sanctum')->get('/dashboard/progress', [DashboardController::class, 'progress']);
+Route::middleware('auth:sanctum')->get('/dashboard/solved-questions', [DashboardController::class, 'solvedQuestions']);
 
 Route::middleware('auth:sanctum')->prefix('profiles')->group(function () {
     Route::get('', [ProfileController::class, 'show']);

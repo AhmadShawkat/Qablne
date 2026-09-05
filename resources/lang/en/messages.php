@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'solved_questions_retrieved' => 'Solved questions retrieved successfully',
     'retrieved' => ':model retrieved successfully',
     'list_retrieved' => ':model list retrieved successfully',
     'creation_form' => ':model creation form retrieved successfully',
@@ -15,6 +16,9 @@ return [
         'company_question' => 'Company–Question Link',
     ],
     'validation' => [
+        'solved_date_required' => 'The solved date is required.',
+        'solved_date_format' => 'The solved date must be a valid calendar date in YYYY-MM-DD format.',
+        'solved_owner_prohibited' => 'Solved questions may only be requested for the authenticated account.',
         'name_required' => 'The :model name is required',
         'name_string' => 'The :model name must be text',
         'name_max' => 'The :model name may not be longer than 255 characters',

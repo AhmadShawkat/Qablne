@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'solved_questions_retrieved' => 'تم استرجاع الأسئلة المحلولة بنجاح',
     'retrieved' => 'تم استرجاع :model بنجاح',
     'list_retrieved' => 'تم استرجاع قائمة :model بنجاح',
     'creation_form' => 'تم استرجاع نموذج إنشاء :model بنجاح',
@@ -15,6 +16,9 @@ return [
         'company_question' => 'رابط الشركة والسؤال',
     ],
     'validation' => [
+        'solved_date_required' => 'تاريخ الحل مطلوب.',
+        'solved_date_format' => 'يجب أن يكون تاريخ الحل تاريخًا صحيحًا بالتنسيق YYYY-MM-DD.',
+        'solved_owner_prohibited' => 'يمكن طلب الأسئلة المحلولة للحساب المسجل دخوله فقط.',
         'name_required' => 'اسم :model مطلوب',
         'name_string' => 'يجب أن يكون اسم :model نصًا',
         'name_max' => 'يجب ألا يتجاوز اسم :model 255 حرفًا',

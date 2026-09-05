@@ -4,11 +4,17 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\DashboardProgressRequest;
+use App\Http\Requests\DashboardSolvedQuestionsRequest;
+use App\Http\Resources\QuestionSummaryResource;
+use App\Models\Question;
 use App\Services\DashboardService;
+use App\Traits\HasPagination;
 use Illuminate\Http\JsonResponse;
 
 class DashboardController extends Controller
 {
+    use HasPagination;
+
     public function __construct(
         private readonly DashboardService $service
     ) {}
@@ -34,6 +40,27 @@ class DashboardController extends Controller
         return $this->success(
             $progress,
             trans('messages.progress_retrieved')
+        );
+    }
+
+    public function solvedQuestions(DashboardSolvedQuestionsRequest $request): JsonResponse
+    {
+        $questions = $this->service->solvedQuestionsForDay(
+            (int) $request->user()->getKey(),
+            $request->validated('date'),
+            $request->timezone(),
+            $this->perPage($request),
+            (int) $request->validated('page', 1)
+        );
+
+        $questions->through(
+            fn (Question $question) => QuestionSummaryResource::make($question)
+                ->resolve($request)
+        );
+
+        return $this->success(
+            $questions,
+            trans('messages.solved_questions_retrieved')
         );
     }
 }

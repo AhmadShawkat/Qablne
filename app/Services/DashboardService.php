@@ -7,11 +7,50 @@ use App\Enums\QuestionsType;
 use App\Models\Question;
 use App\Models\Submission;
 use App\Models\UserSolvedQuestion;
+use Carbon\CarbonImmutable;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
 class DashboardService
 {
+    /**
+     * Use the calendar's solved records, including questions whose type changed
+     * after solving. The unique (user_id, question_id) key prevents duplicates.
+     */
+    public function solvedQuestionsForDay(
+        int $userId,
+        string $date,
+        string $timezone = 'UTC',
+        int $perPage = 15,
+        int $page = 1
+    ): LengthAwarePaginator {
+        // Derive the next date independently: a midnight DST jump can normalize
+        // the first boundary to 01:00, which must not carry into the next day.
+        $nextDate = CarbonImmutable::createFromFormat('!Y-m-d', $date, 'UTC')
+            ->addDay()->toDateString();
+        $databaseTimezone = config('app.timezone', 'UTC');
+        $start = CarbonImmutable::createFromFormat('!Y-m-d', $date, $timezone)
+            ->setTimezone($databaseTimezone);
+        $nextStart = CarbonImmutable::createFromFormat('!Y-m-d', $nextDate, $timezone)
+            ->setTimezone($databaseTimezone);
+
+        return UserSolvedQuestion::query()
+            ->where('user_id', $userId)
+            ->where('solved_at', '>=', $start)
+            ->where('solved_at', '<', $nextStart)
+            ->with([
+                'question:id,title,question_type,difficulty,time_limit_ms,memory_limit_mb',
+                'question.tags:id,name',
+                'question.companies:id,name,logo_path',
+            ])
+            ->orderByDesc('solved_at')
+            ->orderByDesc('question_id')
+            ->paginate($perPage, ['question_id', 'solved_at'], 'page', $page)
+            ->through(fn (UserSolvedQuestion $solved) => $solved->question
+                ->setAttribute('is_solved', true));
+    }
+
     /**
      * Build the authoritative problem-solving progress summary for one user.
      *
