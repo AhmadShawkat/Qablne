@@ -8,6 +8,7 @@ return [
     'updated' => 'تم تحديث :model بنجاح',
     'deleted' => 'تم حذف :model بنجاح',
     'progress_retrieved' => 'تم استرجاع التقدم بنجاح',
+    'suggestions_retrieved' => 'تم استرجاع الاقتراحات بنجاح',
     'sample_run_completed' => 'اكتمل تشغيل الأمثلة.',
     'sample_run_unavailable' => 'خدمة تشغيل الأمثلة غير متاحة.',
     'models' => [
@@ -49,6 +50,7 @@ return [
         'question_company_integer' => 'يجب أن يكون معرّف شركة :model عدداً صحيحاً.',
         'question_company_min' => 'يجب أن يكون معرّف شركة :model عدداً صحيحاً موجباً.',
         'question_company_exists' => 'شركة :model المحددة غير موجودة.',
+        'question_solved_boolean' => 'يجب أن يكون مُرشِّح حل :model إما صحيحاً أو خطأ.',
         'page_integer' => 'يجب أن تكون صفحة :model عدداً صحيحاً.',
         'page_min' => 'يجب أن تكون صفحة :model عدداً صحيحاً موجباً.',
         'per_page_integer' => 'يجب أن يكون عدد عناصر :model في الصفحة عدداً صحيحاً.',

@@ -8,6 +8,7 @@ return [
     'updated' => ':model updated successfully',
     'deleted' => ':model deleted successfully',
     'progress_retrieved' => 'Progress retrieved successfully',
+    'suggestions_retrieved' => 'Suggestions retrieved successfully',
     'sample_run_completed' => 'Sample run completed.',
     'sample_run_unavailable' => 'The sample execution service is unavailable.',
     'models' => [
@@ -49,6 +50,7 @@ return [
         'question_company_integer' => 'The :model company ID must be an integer.',
         'question_company_min' => 'The :model company ID must be a positive integer.',
         'question_company_exists' => 'The selected :model company does not exist.',
+        'question_solved_boolean' => 'The :model solved filter must be true or false.',
         'page_integer' => 'The :model page must be an integer.',
         'page_min' => 'The :model page must be a positive integer.',
         'per_page_integer' => 'The :model per page value must be an integer.',

@@ -10,7 +10,7 @@ use App\Http\Resources\QuestionDetailResource;
 use App\Http\Resources\QuestionSummaryResource;
 use App\Models\Question;
 use App\Services\QuestionService;
-
+use App\Services\QuestionSuggestionService;
 use App\Traits\HasPagination;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -20,7 +20,8 @@ class QuestionController extends Controller
     use HasPagination;
 
     public function __construct(
-        private readonly QuestionService $service
+        private readonly QuestionService $service,
+        private readonly QuestionSuggestionService $suggestionService
     ) {}
 
     /**
@@ -44,6 +45,33 @@ class QuestionController extends Controller
         return $this->success(
             $questions,
             trans('messages.list_retrieved', ['model' => trans('models.question')])
+        );
+    }
+
+    /**
+     * GET /api/questions/suggestions
+     *
+     * "What to solve next" for the signed-in user: a global daily cp problem
+     * plus up to 5 unsolved recommendations targeted at what they solve most.
+     */
+    public function suggestions(Request $request): JsonResponse
+    {
+        $this->authorize('viewAny', Question::class);
+
+        $userId = (int) $request->user()->getKey();
+        $daily = $this->suggestionService->dailyFor($userId);
+        $recommended = $this->suggestionService->recommendedFor($userId, $daily?->id);
+
+        return $this->success(
+            [
+                'daily' => $daily
+                    ? QuestionSummaryResource::make($daily)->resolve($request)
+                    : null,
+                'recommended' => $recommended
+                    ->map(fn (Question $question) => QuestionSummaryResource::make($question)->resolve($request))
+                    ->all(),
+            ],
+            trans('messages.suggestions_retrieved')
         );
     }
 

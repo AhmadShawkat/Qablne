@@ -362,6 +362,66 @@ it('returns safe question card summaries with tags and companies', function () {
     expect($item['is_solved'])->toBeFalse();
 });
 
+it('filters to only unsolved questions with solved=false and keeps pagination accurate', function () {
+    $solved = Question::factory()->create();
+    $unsolvedA = Question::factory()->create();
+    $unsolvedB = Question::factory()->create();
+    $this->student->solvedQuestions()->create(['question_id' => $solved->id]);
+
+    $response = $this->actingAs($this->student)
+        ->getJson('/api/questions?solved=false')
+        ->assertOk()
+        ->assertJsonCount(2, 'data')
+        ->assertJsonPath('meta.total', 2);
+
+    $ids = collect($response->json('data'))->pluck('id')->all();
+    expect($ids)->toContain($unsolvedA->id)
+        ->and($ids)->toContain($unsolvedB->id)
+        ->and($ids)->not->toContain($solved->id);
+
+    foreach ($response->json('data') as $item) {
+        expect($item['is_solved'])->toBeFalse();
+    }
+});
+
+it('filters to only solved questions with solved=true', function () {
+    $solved = Question::factory()->create();
+    Question::factory()->create(); // unsolved
+    $this->student->solvedQuestions()->create(['question_id' => $solved->id]);
+
+    $response = $this->actingAs($this->student)
+        ->getJson('/api/questions?solved=true')
+        ->assertOk()
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('meta.total', 1);
+
+    expect($response->json('data.0.id'))->toBe($solved->id)
+        ->and($response->json('data.0.is_solved'))->toBeTrue();
+});
+
+it('scopes the solved filter to the authenticated user only', function () {
+    $mine = Question::factory()->create();
+    $theirs = Question::factory()->create();
+    $otherStudent = User::factory()->create(['role' => UserRole::User]);
+    $this->student->solvedQuestions()->create(['question_id' => $mine->id]);
+    $otherStudent->solvedQuestions()->create(['question_id' => $theirs->id]);
+
+    // For me, only $theirs is unsolved.
+    $response = $this->actingAs($this->student)
+        ->getJson('/api/questions?solved=false')
+        ->assertOk()
+        ->assertJsonCount(1, 'data');
+
+    expect($response->json('data.0.id'))->toBe($theirs->id);
+});
+
+it('rejects a non-boolean solved value', function () {
+    $this->actingAs($this->student)
+        ->getJson('/api/questions?solved=maybe')
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('solved');
+});
+
 it('computes solved state only from the authenticated users solved rows', function () {
     $solved = Question::factory()->create();
     $solvedByAnotherUser = Question::factory()->create();

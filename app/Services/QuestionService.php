@@ -57,6 +57,17 @@ class QuestionService extends BaseService
             $query->byCompany((int) $filters['company']);
         }
 
+        // Solved/unsolved is filtered in SQL (not on the page) so pagination
+        // meta stays accurate. Scoped to the authenticated user's solved rows.
+        if (array_key_exists('solved', $filters) && $filters['solved'] !== null) {
+            $solved = filter_var($filters['solved'], FILTER_VALIDATE_BOOLEAN);
+            $relation = $solved ? 'whereHas' : 'whereDoesntHave';
+            $query->{$relation}(
+                'solvedBy',
+                fn (Builder $q) => $q->where('user_id', $userId)
+            );
+        }
+
         return $query
             ->orderByDesc('created_at')
             ->orderByDesc('id')

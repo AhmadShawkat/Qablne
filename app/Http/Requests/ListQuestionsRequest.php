@@ -13,6 +13,23 @@ class ListQuestionsRequest extends PaginatedListRequest
         return 'question';
     }
 
+    protected function prepareForValidation(): void
+    {
+        parent::prepareForValidation();
+
+        // Accept true/false/1/0 for `solved`; leave genuinely invalid values as
+        // null so the boolean rule rejects them with a 422.
+        if ($this->has('solved')) {
+            $this->merge([
+                'solved' => filter_var(
+                    $this->query('solved'),
+                    FILTER_VALIDATE_BOOLEAN,
+                    FILTER_NULL_ON_FAILURE
+                ),
+            ]);
+        }
+    }
+
     public function rules(): array
     {
         return array_merge($this->paginatedListRules(), [
@@ -28,6 +45,7 @@ class ListQuestionsRequest extends PaginatedListRequest
             ],
             'tag' => ['sometimes', 'integer', 'min:1', 'exists:tags,id'],
             'company' => ['sometimes', 'integer', 'min:1', 'exists:companies,id'],
+            'solved' => ['sometimes', 'boolean'],
         ]);
     }
 
@@ -62,6 +80,9 @@ class ListQuestionsRequest extends PaginatedListRequest
                 'model' => trans('models.question'),
             ]),
             'company.exists' => trans('messages.validation.question_company_exists', [
+                'model' => trans('models.question'),
+            ]),
+            'solved.boolean' => trans('messages.validation.question_solved_boolean', [
                 'model' => trans('models.question'),
             ]),
         ]);

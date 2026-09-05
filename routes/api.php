@@ -98,6 +98,7 @@ Route::middleware('auth:sanctum')->prefix('provider')->group(function () {
 Route::middleware('auth:sanctum')->prefix('questions')->group(function () {
     Route::get('', [QuestionController::class, 'index']);
     Route::get('solved', [QuestionController::class, 'solved']);
+    Route::get('suggestions', [QuestionController::class, 'suggestions']);
     Route::get('{question}', [QuestionController::class, 'show']);
 });
 
