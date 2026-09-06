@@ -14,6 +14,7 @@ return [
     'provider_application' => 'طلب مقدم خدمة',
     'coach' => 'مدرب',
     'coach_application' => 'طلب مدرب',
+    'tutorial' => 'شرح',
     'question' => 'سؤال',
     'test_case' => 'حالة اختبار',
     'question_tag' => 'ارتباط السؤال بالوسم',

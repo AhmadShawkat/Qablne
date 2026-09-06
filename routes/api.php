@@ -18,6 +18,7 @@ use App\Http\Controllers\Api\QuestionTagController;
 use App\Http\Controllers\Api\SubmissionController;
 use App\Http\Controllers\Api\TagController;
 use App\Http\Controllers\Api\TestCaseController;
+use App\Http\Controllers\Api\TutorialController;
 use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\UserSolvedQuestionController;
 use Illuminate\Support\Facades\Route;
@@ -124,6 +125,13 @@ Route::middleware('auth:sanctum')->prefix('questions')->group(function () {
     Route::post('', [QuestionController::class, 'store']);
     Route::put('{question}', [QuestionController::class, 'update']);
     Route::delete('{question}', [QuestionController::class, 'destroy']);
+
+    // Tutorial (editorial): one per question. Viewable by anyone who can view
+    // the question; writable by admin or the question's author-coach.
+    Route::get('{question}/tutorial', [TutorialController::class, 'show']);
+    Route::post('{question}/tutorial', [TutorialController::class, 'store']);
+    Route::put('{question}/tutorial', [TutorialController::class, 'update']);
+    Route::delete('{question}/tutorial', [TutorialController::class, 'destroy']);
 });
 
 // ─── Question Tags ──────────────────────────────────────────────────
