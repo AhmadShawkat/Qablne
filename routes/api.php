@@ -160,6 +160,7 @@ Route::middleware('auth:sanctum')->prefix('contests')->group(function () {
     Route::delete('{contest}', [ContestController::class, 'destroy']);
     Route::post('{contest}/register', [ContestController::class, 'register']);
     Route::post('{contest}/teams', [ContestTeamController::class, 'store']);
+    Route::post('{contest}/virtual/start', [ContestController::class, 'virtualStart']);
     Route::get('{contest}/standings', [ContestController::class, 'standings']);
 
     Route::get('{contest}/problems', [ContestProblemController::class, 'index']);

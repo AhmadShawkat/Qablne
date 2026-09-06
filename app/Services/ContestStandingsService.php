@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Contest;
 use App\Models\ContestSubmission;
+use App\Models\User;
 use Carbon\CarbonInterface;
 
 class ContestStandingsService
@@ -15,24 +16,38 @@ class ContestStandingsService
     private const PENALIZED = ['wrong_answer', 'compile_error', 'runtime_error', 'tle', 'mle'];
 
     /**
-     * Compute the ICPC scoreboard for a contest: rank by problems solved
-     * (desc), then total penalty (asc), then earliest last-solve. Penalty for a
-     * solved problem = minutes from the participant's start + penalty_per_wrong ×
-     * rejected attempts before the solve. Unsolved problems contribute nothing.
+     * Compute the ICPC scoreboard. `mode` selects real participants (default) or
+     * virtual ones, which are scored on their personal clocks and never mix into
+     * the real board. During the freeze window a non-privileged viewer does not
+     * see verdicts submitted after the freeze — those cells are marked frozen —
+     * until the contest ends; the admin and owner always see the live truth.
      *
      * @return array<string, mixed>
      */
-    public function compute(Contest $contest): array
+    public function compute(Contest $contest, ?User $viewer = null, string $mode = 'real'): array
     {
         $penaltyPerWrong = $contest->penalty_per_wrong;
 
         $participants = $contest->participants()
             ->with(['user:id,name', 'team:id,name', 'team.members:id,name'])
+            ->when(
+                $mode === 'virtual',
+                fn ($q) => $q->whereNotNull('virtual_started_at'),
+                fn ($q) => $q->whereNull('virtual_started_at'),
+            )
             ->get();
+
+        $participantIds = $participants->pluck('id')->all();
         $problems = $contest->problems()->get();
 
-        $rows = ContestSubmission::query()
+        $privileged = $viewer !== null
+            && ($viewer->isAdmin() || $contest->created_by === $viewer->id);
+
+        $cutoffTs = $this->freezeCutoffTimestamp($contest, $mode, $privileged);
+
+        $submissions = ContestSubmission::query()
             ->where('contest_submissions.contest_id', $contest->id)
+            ->whereIn('contest_submissions.participant_id', $participantIds)
             ->join('submissions', 'submissions.id', '=', 'contest_submissions.submission_id')
             ->orderBy('contest_submissions.submitted_at')
             ->orderBy('contest_submissions.id')
@@ -43,18 +58,25 @@ class ContestStandingsService
                 'submissions.status',
             ]);
 
-        // [participantId][problemId] => ['solved'=>bool, 'wrong'=>int, 'solve_at'=>Carbon|null]
+        // [participantId][problemId] => ['solved','wrong','solve_at','frozen']
         $cells = [];
-        // [problemId] => ['participant_id'=>int, 'ts'=>int] — earliest accept
-        $firstSolve = [];
+        $firstSolve = []; // [problemId] => ['participant_id','ts']
 
-        foreach ($rows as $row) {
+        foreach ($submissions as $row) {
             $pid = (int) $row->participant_id;
             $probId = (int) $row->contest_problem_id;
-            $cell = $cells[$pid][$probId] ?? ['solved' => false, 'wrong' => 0, 'solve_at' => null];
+            $cell = $cells[$pid][$probId] ?? ['solved' => false, 'wrong' => 0, 'solve_at' => null, 'frozen' => false];
 
             if ($cell['solved']) {
-                continue; // attempts after the solve don't count
+                continue;
+            }
+
+            // Hidden during the freeze: don't reveal the verdict, just flag it.
+            if ($cutoffTs !== null && $row->submitted_at->getTimestamp() >= $cutoffTs) {
+                $cell['frozen'] = true;
+                $cells[$pid][$probId] = $cell;
+
+                continue;
             }
 
             if ($row->status === 'accepted') {
@@ -75,14 +97,15 @@ class ContestStandingsService
         $standings = [];
 
         foreach ($participants as $participant) {
-            $start = $this->participantStart($contest, $participant->virtual_started_at);
+            $start = $participant->virtual_started_at ?? $contest->starts_at;
             $solved = 0;
             $penalty = 0;
             $lastSolveMinute = 0;
             $problemCells = [];
 
             foreach ($problems as $problem) {
-                $cell = $cells[$participant->id][$problem->id] ?? ['solved' => false, 'wrong' => 0, 'solve_at' => null];
+                $cell = $cells[$participant->id][$problem->id]
+                    ?? ['solved' => false, 'wrong' => 0, 'solve_at' => null, 'frozen' => false];
                 $solveMinute = null;
                 $isFirst = false;
 
@@ -100,6 +123,7 @@ class ContestStandingsService
                     'solved' => $cell['solved'],
                     'solve_time' => $solveMinute,
                     'is_first_solve' => $isFirst,
+                    'frozen' => $cell['frozen'],
                 ];
             }
 
@@ -132,7 +156,6 @@ class ContestStandingsService
         usort($standings, fn ($a, $b) => [$b['solved'], $a['penalty'], $a['_last'], $a['_pid']]
             <=> [$a['solved'], $b['penalty'], $b['_last'], $b['_pid']]);
 
-        // Standard competition ranking: equal (solved, penalty) share a rank.
         $rank = 0;
         $index = 0;
         $prev = null;
@@ -149,14 +172,31 @@ class ContestStandingsService
 
         return [
             'contest_id' => (int) $contest->id,
+            'mode' => $mode,
+            'frozen' => $cutoffTs !== null,
             'penalty_per_wrong' => $penaltyPerWrong,
             'rows' => $standings,
         ];
     }
 
-    private function participantStart(Contest $contest, ?CarbonInterface $virtualStart): CarbonInterface
+    /**
+     * The freeze cutoff timestamp for this view, or null when no freeze applies:
+     * only in real mode, with a configured freeze, for a non-privileged viewer,
+     * while the contest is inside its freeze window (freeze start .. end).
+     */
+    private function freezeCutoffTimestamp(Contest $contest, string $mode, bool $privileged): ?int
     {
-        return $virtualStart ?? $contest->starts_at;
+        if ($mode !== 'real' || $privileged || $contest->freeze_minutes <= 0) {
+            return null;
+        }
+
+        $freezeStart = $contest->freezeStartsAt();
+
+        if (now()->lt($freezeStart) || now()->gte($contest->ends_at)) {
+            return null;
+        }
+
+        return $freezeStart->getTimestamp();
     }
 
     private function minutesBetween(CarbonInterface $start, CarbonInterface $moment): int

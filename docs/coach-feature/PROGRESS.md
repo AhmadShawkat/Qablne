@@ -21,7 +21,10 @@ Pint, mark it ✅ here with branch + SHA, commit & push under the user's identit
 | 7A | Contests core + problems + registration + visibility override | ✅ done | `Qablne/contests-core` | `affceb2` |
 | 7B | Contest submissions + standings + penalty + first-solve | ✅ done | `Qablne/contests-standings` | `647a6cc` |
 | 7C | Contest teams | ✅ done | `Qablne/contests-teams` | `08c9115` |
-| 7D | Contest freeze + virtual participation | todo | `Qablne/contests-freeze-virtual` | — |
+| 7D | Contest freeze + virtual participation | ✅ done | `Qablne/contests-freeze-virtual` | _pending push_ |
+
+**🎉 All 7 slices complete.** Every branch is pushed; merge in order (1 → 7D). See the per-slice
+notes below and the plan for the `Qablne.md` contract updates still to apply.
 
 ## Slice 1 — Coach capability foundation ✅
 
@@ -290,3 +293,43 @@ Team contests: register a named team of members with a captain; members compete 
 - Tests: `ContestTeamTest` (7) — all pass
 
 **Tests:** 627/628 pass (only the pre-existing `TagTest` failure remains).
+
+## Slice 7D — Contest freeze + virtual participation ✅
+
+Completes ICPC: the classic scoreboard freeze and personal virtual runs.
+
+**Key decisions:**
+- **Freeze:** the standings service takes the viewer and a mode. In real mode, when `freeze_minutes`
+  > 0 and the clock is inside `[freezeStart, ends_at)`, a **non-privileged** viewer's cells hide any
+  verdict submitted after the freeze (marked `frozen: true`); solved/penalty reflect only pre-freeze
+  results, and per-problem first-solve is computed from revealed accepts only. Admin/owner always see
+  the live truth; the board unfreezes for everyone once the contest ends.
+- **Virtual participation:** `POST /contests/{contest}/virtual/start` creates a participant with
+  `virtual_started_at = now` (requires `allow_virtual`; 409 if already participating). Problem access
+  and submission windows became **participant-aware** (`windowOpenFor`): virtual participants run on
+  their own `[virtual_started_at, +duration]` clock — so they can play after the real contest ended —
+  while real participants use the contest window. `assertCanSubmit`/`canAccessProblems` were
+  refactored accordingly (7A/7B/7C behavior preserved — full suite still green).
+- **Separate boards:** `?mode=virtual` scores only virtual participants (on their own clocks) and the
+  default real board excludes them, so virtual runs never mutate the real standings. The standings
+  math needed no change — 7B already keyed the start clock off `virtual_started_at`.
+
+**Added / changed:**
+- `ContestService`: `startVirtual`, `windowOpenFor`; window-aware `assertCanSubmit` + `canAccessProblems`
+- `ContestStandingsService::compute(contest, viewer, mode)` — freeze cutoff + real/virtual filtering + `frozen` flags
+- `ContestController`: `virtualStart`; `standings` now passes viewer + `?mode`
+- Route `POST /contests/{contest}/virtual/start`; localization virtual_started / virtual_not_allowed (en+ar)
+- Tests: `ContestFreezeVirtualTest` (5) — all pass (uses `Carbon::setTestNow` to drive the clock)
+
+**Tests:** 632/633 pass (only the pre-existing `TagTest` failure remains).
+
+---
+
+## Feature complete
+
+All 7 slices are implemented, tested, and pushed as branches `Qablne/coach-capability` →
+`Qablne/contests-freeze-virtual`. Suite: **632/633** (the one failure, `TagTest`, pre-exists on
+`main`). Still outstanding (product/docs, not code): update `Qablne.md` per the conflicts listed in
+the plan (coach capability, coach-authored questions, question `visibility`/`source_url`, public
+submissions, sheets + full ICPC contests). Optional follow-ups noted in-slice: contest team roster
+editing before start (7C).

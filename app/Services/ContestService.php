@@ -179,8 +179,8 @@ class ContestService extends BaseService
 
     /**
      * Ensure the user may submit right now and return their participant row.
-     * Only registered participants may submit, and only while the contest is
-     * live (not before it starts, not after it ends).
+     * Only registered participants may submit, and only while their window is
+     * open — the real contest window, or their personal virtual window.
      */
     public function assertCanSubmit(Contest $contest, User $user): ContestParticipant
     {
@@ -188,6 +188,15 @@ class ContestService extends BaseService
 
         if (! $participant) {
             throw new HttpException(403, trans('contests.not_registered'));
+        }
+
+        if ($participant->virtual_started_at !== null) {
+            $end = $participant->virtual_started_at->copy()->addMinutes($contest->durationMinutes());
+            if (now()->gte($end)) {
+                throw new HttpException(409, trans('contests.contest_over'));
+            }
+
+            return $participant;
         }
 
         if (! $contest->hasStarted()) {
@@ -199,6 +208,43 @@ class ContestService extends BaseService
         }
 
         return $participant;
+    }
+
+    /**
+     * Start a personal virtual run: the participant gets the contest's problems
+     * on their own clock (starts_at = now). Requires the contest to allow virtual
+     * participation, and the user must not already participate.
+     */
+    public function startVirtual(Contest $contest, User $user): ContestParticipant
+    {
+        if (! $contest->allow_virtual) {
+            throw new HttpException(403, trans('contests.virtual_not_allowed'));
+        }
+
+        if ($this->participantFor($contest, $user) !== null) {
+            throw new HttpException(409, trans('contests.already_registered'));
+        }
+
+        return $contest->participants()->create([
+            'user_id' => $user->id,
+            'type' => ContestParticipantType::Individual,
+            'virtual_started_at' => now(),
+        ]);
+    }
+
+    /**
+     * Whether a participant's contest window is currently open — the personal
+     * virtual window when virtual, else the real contest window.
+     */
+    public function windowOpenFor(Contest $contest, ContestParticipant $participant): bool
+    {
+        if ($participant->virtual_started_at !== null) {
+            $end = $participant->virtual_started_at->copy()->addMinutes($contest->durationMinutes());
+
+            return now()->gte($participant->virtual_started_at) && now()->lt($end);
+        }
+
+        return $contest->isRunning();
     }
 
     public function recordContestSubmission(
@@ -228,15 +274,18 @@ class ContestService extends BaseService
             return true;
         }
 
-        if (! $contest->hasStarted()) {
-            return false;
+        // A participant (real or virtual) whose window is open sees the problems.
+        $participant = $this->participantFor($contest, $user);
+        if ($participant && $this->windowOpenFor($contest, $participant)) {
+            return true;
         }
 
+        // After the real contest ends, the problem set is public.
         if ($contest->hasEnded()) {
             return true;
         }
 
-        return $this->isParticipant($contest, $user);
+        return false;
     }
 
     public function findProblemByAlias(Contest $contest, string $alias): ContestProblem

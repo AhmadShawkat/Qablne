@@ -6,6 +6,8 @@ return [
     'not_registered' => 'يجب أن تسجّل في هذه المسابقة قبل الإرسال.',
     'contest_over' => 'انتهت هذه المسابقة؛ الإرسال مغلق.',
     'standings_retrieved' => 'تم جلب الترتيب.',
+    'virtual_started' => 'بدأت مشاركتك الافتراضية.',
+    'virtual_not_allowed' => 'هذه المسابقة لا تسمح بالمشاركة الافتراضية.',
     'team_registered' => 'تم تسجيل فريقك في هذه المسابقة.',
     'not_team_contest' => 'هذه المسابقة لا تقبل تسجيل الفرق.',
     'member_already_participating' => 'أحد الأعضاء يشارك بالفعل في هذه المسابقة.',
