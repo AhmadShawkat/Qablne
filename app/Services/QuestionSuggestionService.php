@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\QuestionVisibility;
 use App\Models\Question;
 use App\Models\UserSolvedQuestion;
 use Carbon\CarbonImmutable;
@@ -20,6 +21,7 @@ class QuestionSuggestionService
     {
         $ids = Question::query()
             ->where('question_type', 'cp')
+            ->where('visibility', QuestionVisibility::Public->value)
             ->orderBy('id')
             ->pluck('id');
 
@@ -60,6 +62,7 @@ class QuestionSuggestionService
 
         $base = fn (): Builder => Question::query()
             ->where('question_type', 'cp')
+            ->where('visibility', QuestionVisibility::Public->value)
             ->when($excludeId !== null, fn (Builder $q) => $q->whereKeyNot($excludeId))
             ->whereDoesntHave('solvedBy', fn (Builder $q) => $q->where('user_id', $userId))
             ->with(['tags:id,name', 'companies:id,name,logo_path']);

@@ -109,6 +109,8 @@ Route::middleware('auth:sanctum')->prefix('coach')->group(function () {
     // it does not change the user's role). See the admin coach-applications routes.
     Route::post('applications', [CoachApplicationController::class, 'store']);
     Route::get('application', [CoachApplicationController::class, 'showOwn']);
+    // Authoring dashboard: the coach's own questions (all visibilities).
+    Route::get('questions', [QuestionController::class, 'mine']);
 });
 
 // ─── Questions (public / authenticated) ────────────────────────────
@@ -117,6 +119,11 @@ Route::middleware('auth:sanctum')->prefix('questions')->group(function () {
     Route::get('solved', [QuestionController::class, 'solved']);
     Route::get('suggestions', [QuestionController::class, 'suggestions']);
     Route::get('{question}', [QuestionController::class, 'show']);
+
+    // Authoring (admin or coach-owner; enforced by QuestionPolicy).
+    Route::post('', [QuestionController::class, 'store']);
+    Route::put('{question}', [QuestionController::class, 'update']);
+    Route::delete('{question}', [QuestionController::class, 'destroy']);
 });
 
 // ─── Question Tags ──────────────────────────────────────────────────

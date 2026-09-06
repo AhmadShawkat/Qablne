@@ -4,7 +4,9 @@ namespace App\Models;
 
 use App\Enums\QuestionsDifficulty;
 use App\Enums\QuestionsType;
+use App\Enums\QuestionVisibility;
 use App\Traits\Filterable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -37,6 +39,8 @@ class Question extends Model
         'time_limit_ms',
         'memory_limit_mb',
         'difficulty',
+        'visibility',
+        'source_url',
         'created_by',
     ];
 
@@ -45,12 +49,29 @@ class Question extends Model
 
             'difficulty' => QuestionsDifficulty::class,
             'question_type' => QuestionsType::class,
+            'visibility' => QuestionVisibility::class,
             'is_ordered' => 'boolean',
         ];
 
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by')->withDefault(['name' => 'Admin']);
+    }
+
+    /**
+     * Restrict a query to questions the given user may see: admins see all;
+     * everyone else sees public questions plus their own (any visibility).
+     */
+    public function scopeVisibleTo(Builder $query, User $user): Builder
+    {
+        if ($user->isAdmin()) {
+            return $query;
+        }
+
+        return $query->where(function (Builder $q) use ($user) {
+            $q->where('visibility', QuestionVisibility::Public->value)
+                ->orWhere('created_by', $user->id);
+        });
     }
 
     public function tags(): BelongsToMany
