@@ -16,7 +16,7 @@ Pint, mark it ✅ here with branch + SHA, commit & push under the user's identit
 | 2 | Coach application (apply → admin approve/reject) | ✅ done | `Qablne/coach-application` | `49248ee` |
 | 3 | Coach questions + visibility + source_url + dashboard | ✅ done | `Qablne/coach-questions` | `4453cbc` |
 | 4 | Tutorials (1:1 per question) | ✅ done | `Qablne/tutorials` | `4531b1d` |
-| 5 | Public submissions list with gated source | ✅ done | `Qablne/public-submissions` | _pending push_ |
+| 5 | Public submissions list with gated source | ✅ done | `Qablne/public-submissions` | `5d3f9e2` |
 | 6 | Sheets (curated ordered lists) | todo | `Qablne/sheets` | — |
 | 7A | Contests core + problems + registration + visibility override | todo | `Qablne/contests-core` | — |
 | 7B | Contest submissions + standings + penalty + first-solve | todo | `Qablne/contests-standings` | — |
