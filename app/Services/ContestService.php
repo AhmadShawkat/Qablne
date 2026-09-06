@@ -4,7 +4,10 @@ namespace App\Services;
 
 use App\Enums\ContestParticipantType;
 use App\Models\Contest;
+use App\Models\ContestParticipant;
 use App\Models\ContestProblem;
+use App\Models\ContestSubmission;
+use App\Models\Submission;
 use App\Models\User;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -99,6 +102,50 @@ class ContestService extends BaseService
     public function isParticipant(Contest $contest, User $user): bool
     {
         return $contest->participants()->where('user_id', $user->id)->exists();
+    }
+
+    public function participantFor(Contest $contest, User $user): ?ContestParticipant
+    {
+        return $contest->participants()->where('user_id', $user->id)->first();
+    }
+
+    /**
+     * Ensure the user may submit right now and return their participant row.
+     * Only registered participants may submit, and only while the contest is
+     * live (not before it starts, not after it ends).
+     */
+    public function assertCanSubmit(Contest $contest, User $user): ContestParticipant
+    {
+        $participant = $this->participantFor($contest, $user);
+
+        if (! $participant) {
+            throw new HttpException(403, trans('contests.not_registered'));
+        }
+
+        if (! $contest->hasStarted()) {
+            throw new HttpException(403, trans('contests.problems_locked'));
+        }
+
+        if ($contest->hasEnded()) {
+            throw new HttpException(409, trans('contests.contest_over'));
+        }
+
+        return $participant;
+    }
+
+    public function recordContestSubmission(
+        Contest $contest,
+        ContestProblem $problem,
+        ContestParticipant $participant,
+        Submission $submission
+    ): ContestSubmission {
+        return ContestSubmission::create([
+            'contest_id' => $contest->id,
+            'contest_problem_id' => $problem->id,
+            'submission_id' => $submission->id,
+            'participant_id' => $participant->id,
+            'submitted_at' => now(),
+        ]);
     }
 
     /**

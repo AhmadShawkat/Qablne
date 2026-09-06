@@ -19,7 +19,7 @@ Pint, mark it ✅ here with branch + SHA, commit & push under the user's identit
 | 5 | Public submissions list with gated source | ✅ done | `Qablne/public-submissions` | `5d3f9e2` |
 | 6 | Sheets (curated ordered lists) | ✅ done | `Qablne/sheets` | `e67ecd9` |
 | 7A | Contests core + problems + registration + visibility override | ✅ done | `Qablne/contests-core` | `affceb2` |
-| 7B | Contest submissions + standings + penalty + first-solve | todo | `Qablne/contests-standings` | — |
+| 7B | Contest submissions + standings + penalty + first-solve | ✅ done | `Qablne/contests-standings` | _pending push_ |
 | 7C | Contest teams | todo | `Qablne/contests-teams` | — |
 | 7D | Contest freeze + virtual participation | todo | `Qablne/contests-freeze-virtual` | — |
 
@@ -225,3 +225,38 @@ the clock**, not stored.
 - Tests: `ContestCoreTest` (13) — all pass
 
 **Tests:** 610/611 pass (only the pre-existing `TagTest` failure remains).
+
+## Slice 7B — Contest submissions + standings + penalty + first-solve ✅
+
+Participants submit to contest problems through the normal grading pipeline; a `contest_submissions`
+link table ties each submission to its contest context (the `submissions` table is untouched). A
+standings service computes the live ICPC scoreboard.
+
+**Key decisions:**
+- **Submissions reuse `SubmissionService::create` + `GradingJob`** unchanged; the contest link is a
+  separate row. Only registered participants may submit, and only while the contest is live (before
+  start → 403 locked; after end → 409 over).
+- **Standings math:** rank by solved desc, then penalty asc, then earliest last-solve. Penalty for a
+  solved problem = solve-minutes-from-start + `penalty_per_wrong` × rejected attempts *before* the
+  solve; attempts after the solve and unsolved problems don't add penalty; pending/running verdicts
+  are ignored. Per-problem first-solve is flagged. Standard competition ranking (ties share a rank).
+- Computed in **bounded queries** (one join over `contest_submissions`+`submissions`, aggregated in
+  PHP) — no N+1. The start clock already reads `virtual_started_at` when present, so 7D's virtual
+  standings drop in without reworking the math.
+- A dedicated `CreateContestSubmissionRequest` resolves the target question from the contest+alias
+  (mirrors the normal submission validation); an unknown alias validates minimally and 404s in the
+  controller.
+
+**Added:**
+- `database/migrations/2026_09_06_000053_create_contest_submissions_table.php`
+- `app/Models/ContestSubmission.php`
+- `ContestService`: `participantFor` / `assertCanSubmit` / `recordContestSubmission`
+- `app/Services/ContestStandingsService.php` (the scoreboard algorithm)
+- `app/Http/Requests/CreateContestSubmissionRequest.php`
+- `app/Http/Controllers/Api/ContestSubmissionController.php`; `ContestController::standings`
+- Routes: `POST /contests/{contest}/problems/{alias}/submissions`, `GET /contests/{contest}/standings`
+- Localization: `contests.php` not_registered / contest_over / standings_retrieved (en+ar)
+- `database/factories/ContestSubmissionFactory.php`
+- Tests: `ContestStandingsTest` (6), `ContestSubmissionTest` (4) — all pass
+
+**Tests:** 620/621 pass (only the pre-existing `TagTest` failure remains).

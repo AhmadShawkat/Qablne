@@ -3,6 +3,9 @@
 return [
     'registered' => 'You are registered for this contest.',
     'already_registered' => 'You are already registered for this contest.',
+    'not_registered' => 'You must register for this contest before submitting.',
+    'contest_over' => 'This contest has ended; submissions are closed.',
+    'standings_retrieved' => 'Standings retrieved.',
     'team_registration_required' => 'This is a team contest; register a team instead.',
     'problem_already_added' => 'That problem is already in this contest.',
     'alias_taken' => 'That problem letter is already used in this contest.',
