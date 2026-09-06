@@ -12,7 +12,7 @@ Pint, mark it ✅ here with branch + SHA, commit & push under the user's identit
 
 | # | Slice | Status | Branch | Commit |
 |---|-------|--------|--------|--------|
-| 1 | Coach capability foundation (additive) | ✅ done | `Qablne/coach-capability` | _pending push_ |
+| 1 | Coach capability foundation (additive) | ✅ done | `Qablne/coach-capability` | `154f086` |
 | 2 | Coach application (apply → admin approve/reject) | todo | `Qablne/coach-application` | — |
 | 3 | Coach questions + visibility + source_url + dashboard | todo | `Qablne/coach-questions` | — |
 | 4 | Tutorials (1:1 per question) | todo | `Qablne/tutorials` | — |
