@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\CompanyQuestionController;
 use App\Http\Controllers\Api\ContestController;
 use App\Http\Controllers\Api\ContestProblemController;
 use App\Http\Controllers\Api\ContestSubmissionController;
+use App\Http\Controllers\Api\ContestTeamController;
 use App\Http\Controllers\Api\CountryController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\LanguageController;
@@ -158,6 +159,7 @@ Route::middleware('auth:sanctum')->prefix('contests')->group(function () {
     Route::put('{contest}', [ContestController::class, 'update']);
     Route::delete('{contest}', [ContestController::class, 'destroy']);
     Route::post('{contest}/register', [ContestController::class, 'register']);
+    Route::post('{contest}/teams', [ContestTeamController::class, 'store']);
     Route::get('{contest}/standings', [ContestController::class, 'standings']);
 
     Route::get('{contest}/problems', [ContestProblemController::class, 'index']);
