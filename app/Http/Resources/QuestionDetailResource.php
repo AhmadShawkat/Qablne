@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use App\Enums\QuestionsDifficulty;
 use App\Enums\QuestionsType;
+use App\Enums\QuestionVisibility;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -32,6 +33,14 @@ class QuestionDetailResource extends JsonResource
             'difficulty' => $this->difficulty instanceof QuestionsDifficulty
                 ? $this->difficulty->value
                 : (string) $this->difficulty,
+            'visibility' => $this->visibility instanceof QuestionVisibility
+                ? $this->visibility->value
+                : (string) $this->visibility,
+            'source_url' => $this->source_url,
+            'author' => [
+                'id' => $this->created_by === null ? null : (int) $this->created_by,
+                'name' => $this->creator?->name,
+            ],
             'time_limit_ms' => $this->time_limit_ms === null ? null : (int) $this->time_limit_ms,
             'memory_limit_mb' => $this->memory_limit_mb === null ? null : (int) $this->memory_limit_mb,
             'tags' => $this->whenLoaded('tags', fn () => $this->tags->map(fn ($tag) => [

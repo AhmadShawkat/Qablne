@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\QuestionsType;
 use App\Models\Question;
 use App\Models\QuestionLanguage;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -29,6 +30,7 @@ class QuestionService extends BaseService
     public function loadDetail(Question $question): Question
     {
         $question->load([
+            'creator:id,name',
             'tags',
             'companies',
             'questionLanguages.language',
@@ -53,9 +55,11 @@ class QuestionService extends BaseService
 
     public function getLibrary(
         array $filters,
-        int $userId,
+        User $user,
         int $perPage = 15
     ): LengthAwarePaginator {
+        $userId = $user->id;
+
         $query = $this->query()
             ->select([
                 'id',
@@ -66,6 +70,9 @@ class QuestionService extends BaseService
                 'memory_limit_mb',
                 'created_at',
             ])
+            // Public questions plus the caller's own (admins see all). Filtered
+            // in SQL so pagination meta stays accurate.
+            ->visibleTo($user)
             ->with([
                 'tags:id,name',
                 'companies:id,name,logo_path',
@@ -98,6 +105,61 @@ class QuestionService extends BaseService
                 'solvedBy',
                 fn (Builder $q) => $q->where('user_id', $userId)
             );
+        }
+
+        return $query
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->paginate($perPage);
+    }
+
+    /**
+     * The coach dashboard: every question the coach authored, across all
+     * visibilities, with the same filters and per-user solved flag as the
+     * public library.
+     */
+    public function getOwnedByCoach(
+        User $coach,
+        array $filters,
+        int $perPage = 15
+    ): LengthAwarePaginator {
+        $query = $this->query()
+            ->select([
+                'id',
+                'title',
+                'question_type',
+                'difficulty',
+                'visibility',
+                'time_limit_ms',
+                'memory_limit_mb',
+                'created_at',
+            ])
+            ->where('created_by', $coach->id)
+            ->with([
+                'tags:id,name',
+                'companies:id,name,logo_path',
+            ])
+            ->withExists([
+                'solvedBy as is_solved' => fn (Builder $query) => $query
+                    ->where('user_id', $coach->id),
+            ]);
+
+        $query->filter([
+            'search' => $filters['search'] ?? null,
+            'difficulty' => $filters['difficulty'] ?? null,
+            'question_type' => $filters['type'] ?? null,
+        ]);
+
+        if (filled($filters['visibility'] ?? null)) {
+            $query->where('visibility', $filters['visibility']);
+        }
+
+        if (filled($filters['tag'] ?? null)) {
+            $query->byTag((int) $filters['tag']);
+        }
+
+        if (filled($filters['company'] ?? null)) {
+            $query->byCompany((int) $filters['company']);
         }
 
         return $query

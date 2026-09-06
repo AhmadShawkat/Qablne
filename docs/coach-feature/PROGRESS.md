@@ -14,7 +14,7 @@ Pint, mark it ✅ here with branch + SHA, commit & push under the user's identit
 |---|-------|--------|--------|--------|
 | 1 | Coach capability foundation (additive) | ✅ done | `Qablne/coach-capability` | `154f086` |
 | 2 | Coach application (apply → admin approve/reject) | ✅ done | `Qablne/coach-application` | `49248ee` |
-| 3 | Coach questions + visibility + source_url + dashboard | todo | `Qablne/coach-questions` | — |
+| 3 | Coach questions + visibility + source_url + dashboard | ✅ done | `Qablne/coach-questions` | `4453cbc` |
 | 4 | Tutorials (1:1 per question) | todo | `Qablne/tutorials` | — |
 | 5 | Public submissions list with gated source | todo | `Qablne/public-submissions` | — |
 | 6 | Sheets (curated ordered lists) | todo | `Qablne/sheets` | — |
@@ -64,3 +64,38 @@ the provider flow.
 - Tests: `CoachApplicationTest` (17), `CoachProfileTest` (5) — all pass
 
 **Tests:** 555/556 pass (only the pre-existing `TagTest` failure remains).
+
+## Slice 3 — Coach questions + visibility + source_url + dashboard ✅
+
+Coaches author questions they own (`created_by`), edit/delete only their own, and choose
+public/private per question. Added an optional `source_url`. Coaches get an authoring dashboard.
+
+**Key decisions:**
+- `visibility` is **optional on input, defaulting to `public`** (the DB column default). Making it
+  *required* would have broken existing admin create tests (full-payload create expects 201; the
+  non-admin create expects 403, but validation runs before the policy so a missing required field
+  would 422 first). Optional-with-default is non-breaking and coaches still choose.
+- New questions always set `created_by` to the author (admins included → enables "my questions").
+- Visibility is enforced in SQL via `Question::scopeVisibleTo` (public OR own; admins see all),
+  applied before pagination so `meta.total` stays correct. Also applied to `/api/questions/solved`.
+- The **suggestion service** (`daily` + `recommended`) is constrained to public questions so a
+  private problem can't leak as problem-of-the-day or a recommendation.
+- `visibility` is exposed on the **coach dashboard only**, via a dedicated
+  `OwnedQuestionSummaryResource` — NOT added to the shared `QuestionSummaryResource`, so the public
+  library / dashboard-solved contracts (and their tests) are unchanged.
+
+**Added / changed:**
+- `app/Enums/QuestionVisibility.php`
+- `database/migrations/2026_09_06_000020_add_authorship_to_questions_table.php` (visibility, source_url, composite index)
+- `Question`: fillable + cast + `scopeVisibleTo`
+- `QuestionPolicy`: view = admin|public|owner; create = admin|coach; update/delete = admin|owner
+- `QuestionService`: `getLibrary(User)` visibility filter + `getOwnedByCoach`; `loadDetail` eager-loads creator
+- `QuestionSuggestionService`: public-only
+- Requests: `CreateQuestionRequest`/`UpdateQuestionRequest` (+visibility, +source_url), new `ListOwnedQuestionsRequest`
+- `QuestionController`: `store` records author; new `mine`; `index`/`solved` respect visibility
+- Resources: `QuestionDetailResource` (+visibility, source_url, author); new `OwnedQuestionSummaryResource`
+- Routes: `POST/PUT/DELETE /api/questions` (policy-gated), `GET /api/coach/questions`; `/api/admin/questions*` kept
+- Localization: `messages.validation` (visibility/source_url) en+ar; `QuestionFactory` (+visibility, `private()`, `authoredBy()`)
+- Tests: `CoachQuestionTest` (14) — all pass
+
+**Tests:** 570/571 pass (only the pre-existing `TagTest` failure remains).
