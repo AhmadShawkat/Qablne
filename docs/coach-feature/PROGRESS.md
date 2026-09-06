@@ -20,7 +20,7 @@ Pint, mark it ✅ here with branch + SHA, commit & push under the user's identit
 | 6 | Sheets (curated ordered lists) | ✅ done | `Qablne/sheets` | `e67ecd9` |
 | 7A | Contests core + problems + registration + visibility override | ✅ done | `Qablne/contests-core` | `affceb2` |
 | 7B | Contest submissions + standings + penalty + first-solve | ✅ done | `Qablne/contests-standings` | `647a6cc` |
-| 7C | Contest teams | ✅ done | `Qablne/contests-teams` | _pending push_ |
+| 7C | Contest teams | ✅ done | `Qablne/contests-teams` | `08c9115` |
 | 7D | Contest freeze + virtual participation | todo | `Qablne/contests-freeze-virtual` | — |
 
 ## Slice 1 — Coach capability foundation ✅
