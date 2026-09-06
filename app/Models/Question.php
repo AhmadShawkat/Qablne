@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Question extends Model
 {
@@ -164,5 +165,10 @@ class Question extends Model
     public function questionLanguages(): HasMany
     {
         return $this->hasMany(QuestionLanguage::class);
+    }
+
+    public function tutorial(): HasOne
+    {
+        return $this->hasOne(Tutorial::class);
     }
 }

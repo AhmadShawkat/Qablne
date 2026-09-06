@@ -15,7 +15,7 @@ Pint, mark it ✅ here with branch + SHA, commit & push under the user's identit
 | 1 | Coach capability foundation (additive) | ✅ done | `Qablne/coach-capability` | `154f086` |
 | 2 | Coach application (apply → admin approve/reject) | ✅ done | `Qablne/coach-application` | `49248ee` |
 | 3 | Coach questions + visibility + source_url + dashboard | ✅ done | `Qablne/coach-questions` | `4453cbc` |
-| 4 | Tutorials (1:1 per question) | todo | `Qablne/tutorials` | — |
+| 4 | Tutorials (1:1 per question) | ✅ done | `Qablne/tutorials` | `4531b1d` |
 | 5 | Public submissions list with gated source | todo | `Qablne/public-submissions` | — |
 | 6 | Sheets (curated ordered lists) | todo | `Qablne/sheets` | — |
 | 7A | Contests core + problems + registration + visibility override | todo | `Qablne/contests-core` | — |
@@ -99,3 +99,34 @@ public/private per question. Added an optional `source_url`. Coaches get an auth
 - Tests: `CoachQuestionTest` (14) — all pass
 
 **Tests:** 570/571 pass (only the pre-existing `TagTest` failure remains).
+
+## Slice 4 — Tutorials (1:1 per question) ✅
+
+Each question has at most one tutorial (editorial): rich-text `body` + a JSON list of
+`{url, title?}` videos. Enforced 1:1 by a unique `question_id`. Admins manage the tutorial on any
+question; a coach only on the questions they authored.
+
+**Key decisions:**
+- **Viewing is gated by the question's own visibility**, not a separate rule: the show endpoint
+  authorizes `view` on the *question* via `QuestionPolicy`, so a tutorial on a private problem is
+  403 to non-owners (never leaks the private problem's editorial). This resolved the open question
+  from the plan (tutorials are "visible to all" only for questions the viewer can already see).
+- POST is an **upsert** (`updateOrCreate` on `question_id`): first write 201, subsequent writes 200
+  and replace — keeps strict 1:1 without a separate 409 path.
+- `video_urls` stored as JSON `[{url, title?}]` (cast to array), matching the existing JSON-column
+  convention; no extra table.
+
+**Added:**
+- `database/migrations/2026_09_06_000030_create_tutorials_table.php` (unique question_id, body, video_urls json, created_by)
+- `app/Models/Tutorial.php`; `Question::tutorial()` HasOne
+- `app/Policies/TutorialPolicy.php` (create(User,Question) / update / delete = admin || question author)
+- Requests: `StoreTutorialRequest`, `UpdateTutorialRequest`
+- `app/Services/TutorialService.php` (upsertForQuestion / updateTutorial)
+- `app/Http/Resources/TutorialResource.php`
+- `app/Http/Controllers/Api/TutorialController.php` (show/store/update/destroy keyed by {question})
+- Routes: `GET/POST/PUT/DELETE /api/questions/{question}/tutorial`
+- Localization: `resources/lang/{en,ar}/tutorials.php` + `models.php` (tutorial)
+- `database/factories/TutorialFactory.php`
+- Tests: `TutorialTest` (10) — all pass
+
+**Tests:** 580/581 pass (only the pre-existing `TagTest` failure remains).
