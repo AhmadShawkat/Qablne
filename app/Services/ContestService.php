@@ -7,9 +7,12 @@ use App\Models\Contest;
 use App\Models\ContestParticipant;
 use App\Models\ContestProblem;
 use App\Models\ContestSubmission;
+use App\Models\ContestTeam;
 use App\Models\Submission;
 use App\Models\User;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class ContestService extends BaseService
@@ -99,14 +102,79 @@ class ContestService extends BaseService
         ]);
     }
 
-    public function isParticipant(Contest $contest, User $user): bool
+    /**
+     * Register a team of members. Enforces one team/participation per user per
+     * contest, a unique team name, and that this is a team contest.
+     *
+     * @param  array<int, int>  $memberIds
+     */
+    public function registerTeam(Contest $contest, string $name, array $memberIds, int $captainId, User $actor): ContestTeam
     {
-        return $contest->participants()->where('user_id', $user->id)->exists();
+        if (! $contest->is_team_based) {
+            throw new HttpException(409, trans('contests.not_team_contest'));
+        }
+
+        return DB::transaction(function () use ($contest, $name, $memberIds, $captainId, $actor): ContestTeam {
+            $alreadyIndividual = $contest->participants()
+                ->whereIn('user_id', $memberIds)
+                ->exists();
+
+            $alreadyOnTeam = ContestTeam::query()
+                ->where('contest_id', $contest->id)
+                ->whereHas('members', fn ($q) => $q->whereIn('users.id', $memberIds))
+                ->exists();
+
+            if ($alreadyIndividual || $alreadyOnTeam) {
+                throw new HttpException(409, trans('contests.member_already_participating'));
+            }
+
+            try {
+                $team = ContestTeam::create([
+                    'contest_id' => $contest->id,
+                    'name' => $name,
+                    'created_by' => $actor->id,
+                ]);
+            } catch (UniqueConstraintViolationException $e) {
+                throw new HttpException(409, trans('contests.team_name_taken'), $e);
+            }
+
+            $attach = [];
+            foreach ($memberIds as $memberId) {
+                $attach[$memberId] = ['is_captain' => $memberId === $captainId];
+            }
+            $team->members()->attach($attach);
+
+            $contest->participants()->create([
+                'user_id' => null,
+                'team_id' => $team->id,
+                'type' => ContestParticipantType::Team,
+            ]);
+
+            return $team->load('members:id,name');
+        });
     }
 
+    public function isParticipant(Contest $contest, User $user): bool
+    {
+        return $this->participantFor($contest, $user) !== null;
+    }
+
+    /**
+     * Resolve the user's participant row in a contest — their own individual
+     * registration, or the team participant of a team they belong to.
+     */
     public function participantFor(Contest $contest, User $user): ?ContestParticipant
     {
-        return $contest->participants()->where('user_id', $user->id)->first();
+        $individual = $contest->participants()->where('user_id', $user->id)->first();
+
+        if ($individual) {
+            return $individual;
+        }
+
+        return $contest->participants()
+            ->where('type', ContestParticipantType::Team->value)
+            ->whereHas('team.members', fn ($q) => $q->where('users.id', $user->id))
+            ->first();
     }
 
     /**

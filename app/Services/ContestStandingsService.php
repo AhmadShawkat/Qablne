@@ -26,7 +26,9 @@ class ContestStandingsService
     {
         $penaltyPerWrong = $contest->penalty_per_wrong;
 
-        $participants = $contest->participants()->with('user:id,name')->get();
+        $participants = $contest->participants()
+            ->with(['user:id,name', 'team:id,name', 'team.members:id,name'])
+            ->get();
         $problems = $contest->problems()->get();
 
         $rows = ContestSubmission::query()
@@ -107,6 +109,16 @@ class ContestStandingsService
                     'type' => $participant->type->value,
                     'user' => $participant->user
                         ? ['id' => (int) $participant->user->id, 'name' => $participant->user->name]
+                        : null,
+                    'team' => $participant->team
+                        ? [
+                            'id' => (int) $participant->team->id,
+                            'name' => $participant->team->name,
+                            'members' => $participant->team->members
+                                ->map(fn ($m) => ['id' => (int) $m->id, 'name' => $m->name])
+                                ->values()
+                                ->all(),
+                        ]
                         : null,
                 ],
                 'solved' => $solved,

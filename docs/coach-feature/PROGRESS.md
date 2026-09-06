@@ -20,7 +20,7 @@ Pint, mark it ✅ here with branch + SHA, commit & push under the user's identit
 | 6 | Sheets (curated ordered lists) | ✅ done | `Qablne/sheets` | `e67ecd9` |
 | 7A | Contests core + problems + registration + visibility override | ✅ done | `Qablne/contests-core` | `affceb2` |
 | 7B | Contest submissions + standings + penalty + first-solve | ✅ done | `Qablne/contests-standings` | `647a6cc` |
-| 7C | Contest teams | todo | `Qablne/contests-teams` | — |
+| 7C | Contest teams | ✅ done | `Qablne/contests-teams` | _pending push_ |
 | 7D | Contest freeze + virtual participation | todo | `Qablne/contests-freeze-virtual` | — |
 
 ## Slice 1 — Coach capability foundation ✅
@@ -260,3 +260,33 @@ standings service computes the live ICPC scoreboard.
 - Tests: `ContestStandingsTest` (6), `ContestSubmissionTest` (4) — all pass
 
 **Tests:** 620/621 pass (only the pre-existing `TagTest` failure remains).
+
+## Slice 7C — Contest teams ✅
+
+Team contests: register a named team of members with a captain; members compete as one participant.
+
+**Key decisions:**
+- **Participation is resolved team-aware** (`ContestService::participantFor`): a user's individual
+  registration OR the team participant of a team they belong to. So `assertCanSubmit`,
+  `canAccessProblems`, and `isParticipant` all work transparently for team members, and a member's
+  submission is attributed to the **team** participant.
+- **Standings are transparent to teams** — they already key on `participant_id`; the service just
+  loads `team.members` and shapes a `team` block (name + members) alongside `user`.
+- One-team-or-registration-per-user-per-contest enforced in a locked transaction (checks both
+  existing individual participants and existing team memberships); unique team name per contest
+  (DB unique + 409); captain must be one of the members (422).
+- The `contest_participants.team_id` FK is added only on non-SQLite drivers (SQLite can't
+  `ALTER TABLE ADD FOREIGN KEY`); the relation works without the DB constraint in tests.
+- **Deferred:** live roster editing before start (captain add/remove members) — registration +
+  participation + standings are complete; roster edits can be a follow-up.
+
+**Added:**
+- Migrations `create_contest_teams_table` (+ participant team_id FK where supported), `create_contest_team_user_table`
+- `app/Models/ContestTeam.php`; `ContestParticipant::team()`
+- `ContestService::registerTeam` + team-aware `participantFor`/`isParticipant`
+- `RegisterTeamRequest`, `ContestTeamResource`, `ContestTeamController`
+- Standings service loads + shapes team participants
+- Route `POST /contests/{contest}/teams`; localization (en+ar); `ContestTeamFactory`
+- Tests: `ContestTeamTest` (7) — all pass
+
+**Tests:** 627/628 pass (only the pre-existing `TagTest` failure remains).
