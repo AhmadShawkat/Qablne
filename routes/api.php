@@ -3,6 +3,8 @@
 use App\Http\Controllers\Api\AppointmentController;
 use App\Http\Controllers\Api\Auth\AuthController;
 use App\Http\Controllers\Api\CategoryController;
+use App\Http\Controllers\Api\CoachApplicationController;
+use App\Http\Controllers\Api\CoachController;
 use App\Http\Controllers\Api\CompanyController;
 use App\Http\Controllers\Api\CompanyQuestionController;
 use App\Http\Controllers\Api\CountryController;
@@ -99,6 +101,16 @@ Route::middleware('auth:sanctum')->prefix('provider')->group(function () {
     Route::delete('availability/{availability}', [ProviderController::class, 'availabilityDestroy']);
 });
 
+// ─── Coach (own profile + application) routes ───────────────────────
+Route::middleware('auth:sanctum')->prefix('coach')->group(function () {
+    Route::get('profile', [CoachController::class, 'getProfile']);
+    Route::put('profile', [CoachController::class, 'updateProfile']);
+    // Becoming a coach is application + admin approval (an additive capability;
+    // it does not change the user's role). See the admin coach-applications routes.
+    Route::post('applications', [CoachApplicationController::class, 'store']);
+    Route::get('application', [CoachApplicationController::class, 'showOwn']);
+});
+
 // ─── Questions (public / authenticated) ────────────────────────────
 Route::middleware('auth:sanctum')->prefix('questions')->group(function () {
     Route::get('', [QuestionController::class, 'index']);
@@ -151,6 +163,12 @@ Route::middleware('auth:sanctum')->prefix('admin')->group(function () {
     Route::get('/provider-applications/{application}', [ProviderApplicationController::class, 'show']);
     Route::put('/provider-applications/{application}/approve', [ProviderApplicationController::class, 'approve']);
     Route::put('/provider-applications/{application}/reject', [ProviderApplicationController::class, 'reject']);
+
+    // Coach applications review
+    Route::get('/coach-applications', [CoachApplicationController::class, 'index']);
+    Route::get('/coach-applications/{application}', [CoachApplicationController::class, 'show']);
+    Route::put('/coach-applications/{application}/approve', [CoachApplicationController::class, 'approve']);
+    Route::put('/coach-applications/{application}/reject', [CoachApplicationController::class, 'reject']);
 });
 
 // ─── User Solved Questions ─────────────────────────────────────────

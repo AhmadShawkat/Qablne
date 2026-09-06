@@ -1,0 +1,32 @@
+<?php
+
+return [
+    'no_coach_profile' => 'You do not have a coach profile.',
+    'already_coach_profile' => 'A coach profile already exists for this account.',
+    'application_already_pending' => 'You already have a pending coach application.',
+    'application_already_coach' => 'You are already a coach.',
+    'application_not_pending' => 'This application has already been reviewed.',
+    'application_not_found' => 'You have not submitted a coach application.',
+    'application_approved' => 'Coach application approved successfully.',
+    'application_rejected' => 'Coach application rejected.',
+    'validation' => [
+        'motivation_required' => 'The :model motivation is required.',
+        'motivation_string' => 'The :model motivation must be text.',
+        'motivation_min' => 'The :model motivation must be at least 20 characters.',
+        'motivation_max' => 'The :model motivation may not be longer than 2000 characters.',
+        'bio_string' => 'The :model bio must be text.',
+        'bio_max' => 'The :model bio may not be longer than 2000 characters.',
+        'url_invalid' => 'The :model link must be a valid URL.',
+        'url_max' => 'The :model link may not be longer than 500 characters.',
+        'category_ids_required' => 'At least one :model expertise area is required.',
+        'category_ids_array' => 'The :model expertise areas must be an array.',
+        'category_ids_min' => 'At least one :model expertise area is required.',
+        'category_ids_integer' => 'Each :model expertise area ID must be an integer.',
+        'category_ids_distinct' => 'The :model expertise areas must not contain duplicates.',
+        'category_ids_exists' => 'One or more selected :model expertise areas do not exist.',
+        'is_active_boolean' => 'The :model active status must be true or false.',
+        'application_status_in' => 'The selected :model status is invalid.',
+        'application_note_string' => 'The :model note must be text.',
+        'application_note_max' => 'The :model note may not be longer than 500 characters.',
+    ],
+];

@@ -1,0 +1,32 @@
+<?php
+
+return [
+    'no_coach_profile' => 'ليس لديك ملف مدرب.',
+    'already_coach_profile' => 'يوجد بالفعل ملف مدرب لهذا الحساب.',
+    'application_already_pending' => 'لديك بالفعل طلب مدرب قيد المراجعة.',
+    'application_already_coach' => 'أنت مدرب بالفعل.',
+    'application_not_pending' => 'تمت مراجعة هذا الطلب بالفعل.',
+    'application_not_found' => 'لم تقم بتقديم طلب مدرب.',
+    'application_approved' => 'تمت الموافقة على طلب المدرب بنجاح.',
+    'application_rejected' => 'تم رفض طلب المدرب.',
+    'validation' => [
+        'motivation_required' => 'دافع :model مطلوب.',
+        'motivation_string' => 'يجب أن يكون دافع :model نصاً.',
+        'motivation_min' => 'يجب ألا يقل دافع :model عن 20 حرفاً.',
+        'motivation_max' => 'يجب ألا يتجاوز دافع :model 2000 حرف.',
+        'bio_string' => 'يجب أن تكون نبذة :model نصاً.',
+        'bio_max' => 'يجب ألا تتجاوز نبذة :model 2000 حرف.',
+        'url_invalid' => 'يجب أن يكون رابط :model عنوان URL صالحاً.',
+        'url_max' => 'يجب ألا يتجاوز رابط :model 500 حرف.',
+        'category_ids_required' => 'يجب اختيار مجال خبرة واحد على الأقل لـ :model.',
+        'category_ids_array' => 'يجب أن تكون مجالات خبرة :model مصفوفة.',
+        'category_ids_min' => 'يجب اختيار مجال خبرة واحد على الأقل لـ :model.',
+        'category_ids_integer' => 'يجب أن يكون كل معرّف مجال خبرة لـ :model عدداً صحيحاً.',
+        'category_ids_distinct' => 'يجب ألا تحتوي مجالات خبرة :model على قيم مكررة.',
+        'category_ids_exists' => 'مجال خبرة واحد أو أكثر من مجالات :model غير موجود.',
+        'is_active_boolean' => 'يجب أن تكون حالة النشاط لـ :model صحيحة أو خاطئة.',
+        'application_status_in' => 'حالة :model المحددة غير صالحة.',
+        'application_note_string' => 'يجب أن تكون ملاحظة :model نصاً.',
+        'application_note_max' => 'يجب ألا تتجاوز ملاحظة :model 500 حرف.',
+    ],
+];

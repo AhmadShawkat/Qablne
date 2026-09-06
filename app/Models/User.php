@@ -50,6 +50,11 @@ class User extends Authenticatable
         return $this->hasOne(Provider::class);
     }
 
+    public function coach(): HasOne
+    {
+        return $this->hasOne(Coach::class);
+    }
+
     public function appointmentsAsStudent(): HasMany
     {
         return $this->hasMany(Appointment::class, 'student_id');
@@ -70,6 +75,11 @@ class User extends Authenticatable
         return $this->hasMany(ProviderApplication::class);
     }
 
+    public function coachApplications(): HasMany
+    {
+        return $this->hasMany(CoachApplication::class);
+    }
+
     public function createdQuestions(): HasMany
     {
         return $this->hasMany(Question::class, 'created_by');
@@ -88,5 +98,22 @@ class User extends Authenticatable
     public function isAdmin(): bool
     {
         return $this->role === UserRole::Admin;
+    }
+
+    /**
+     * Coach is an additive capability (a coaches row), independent of the
+     * single-valued role column. A user can be a coach while remaining a
+     * regular user or a provider.
+     */
+    public function isCoach(): bool
+    {
+        return $this->relationLoaded('coach')
+            ? $this->coach !== null
+            : $this->coach()->exists();
+    }
+
+    public function canAuthorQuestions(): bool
+    {
+        return $this->isAdmin() || $this->isCoach();
     }
 }
