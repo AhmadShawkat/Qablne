@@ -17,7 +17,7 @@ Pint, mark it ✅ here with branch + SHA, commit & push under the user's identit
 | 3 | Coach questions + visibility + source_url + dashboard | ✅ done | `Qablne/coach-questions` | `4453cbc` |
 | 4 | Tutorials (1:1 per question) | ✅ done | `Qablne/tutorials` | `4531b1d` |
 | 5 | Public submissions list with gated source | ✅ done | `Qablne/public-submissions` | `5d3f9e2` |
-| 6 | Sheets (curated ordered lists) | todo | `Qablne/sheets` | — |
+| 6 | Sheets (curated ordered lists) | ✅ done | `Qablne/sheets` | `e67ecd9` |
 | 7A | Contests core + problems + registration + visibility override | todo | `Qablne/contests-core` | — |
 | 7B | Contest submissions + standings + penalty + first-solve | todo | `Qablne/contests-standings` | — |
 | 7C | Contest teams | todo | `Qablne/contests-teams` | — |
@@ -158,3 +158,34 @@ authored the question, or has already solved it.
 - Tests: new `PublicSubmissionsTest` (7); `SubmissionTest` index test updated — all pass
 
 **Tests:** 587/588 pass (only the pre-existing `TagTest` failure remains).
+
+## Slice 6 — Sheets (curated ordered lists) ✅
+
+Coaches and admins curate ordered problem lists with public/private visibility. Viewers see their
+own per-problem solved state; owners edit only their own sheets (admins any).
+
+**Key decisions:**
+- Sheet visibility mirrors question visibility (reuses `QuestionVisibility` + a `scopeVisibleTo`).
+- **Nested problem visibility:** a sheet's problem list is filtered by the *viewer's* question
+  visibility (`loadForView` applies `Question::scopeVisibleTo`), so a private problem placed in a
+  public sheet stays hidden from non-owners. `questions_count` is likewise scoped to visible
+  problems, so the count matches the list.
+- Per-problem `is_solved` computed via a single `withExists` scoped to the viewer — no N+1.
+- Pivot table is `sheet_question` with an explicit `position`; ordering via
+  `->orderBy('sheet_question.position')`. Add appends at max+1; reorder validates every item
+  belongs to the sheet (409 otherwise) inside a transaction.
+
+**Added:**
+- Migrations `create_sheets_table`, `create_sheet_question_table`
+- `app/Models/Sheet.php` (Filterable, `creator`, `questions` withPivot, `scopeVisibleTo`)
+- `app/Policies/SheetPolicy.php` (view = admin|public|owner; create = admin|coach; update/delete/manageProblems = admin|owner)
+- Requests: `StoreSheetRequest`, `UpdateSheetRequest`, `ListSheetsRequest`, `AddSheetProblemRequest`, `ReorderSheetRequest`
+- `app/Services/SheetService.php` (getAllVisible / createForOwner / addProblem / removeProblem / reorder / loadForView)
+- Resources: `SheetSummaryResource`, `SheetDetailResource`
+- `app/Http/Controllers/Api/SheetController.php`
+- Routes: `sheets/` (CRUD + `problems` add/remove + `problems/order`)
+- Localization: `resources/lang/{en,ar}/sheets.php` + `models.php` (sheet)
+- `database/factories/SheetFactory.php` (+ `private()`, `ownedBy()`)
+- Tests: `SheetTest` (10) — all pass
+
+**Tests:** 597/598 pass (only the pre-existing `TagTest` failure remains).

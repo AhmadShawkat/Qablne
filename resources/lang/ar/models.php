@@ -15,6 +15,7 @@ return [
     'coach' => 'مدرب',
     'coach_application' => 'طلب مدرب',
     'tutorial' => 'شرح',
+    'sheet' => 'قائمة',
     'question' => 'سؤال',
     'test_case' => 'حالة اختبار',
     'question_tag' => 'ارتباط السؤال بالوسم',

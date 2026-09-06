@@ -15,6 +15,7 @@ return [
     'coach' => 'Coach',
     'coach_application' => 'Coach application',
     'tutorial' => 'Tutorial',
+    'sheet' => 'Sheet',
     'question' => 'Question',
     'test_case' => 'Test case',
     'question_tag' => 'Question Tag',
