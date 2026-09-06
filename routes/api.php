@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\ProviderApplicationController;
 use App\Http\Controllers\Api\ProviderController;
 use App\Http\Controllers\Api\QuestionController;
 use App\Http\Controllers\Api\QuestionTagController;
+use App\Http\Controllers\Api\SheetController;
 use App\Http\Controllers\Api\SubmissionController;
 use App\Http\Controllers\Api\TagController;
 use App\Http\Controllers\Api\TestCaseController;
@@ -132,6 +133,18 @@ Route::middleware('auth:sanctum')->prefix('questions')->group(function () {
     Route::post('{question}/tutorial', [TutorialController::class, 'store']);
     Route::put('{question}/tutorial', [TutorialController::class, 'update']);
     Route::delete('{question}/tutorial', [TutorialController::class, 'destroy']);
+});
+
+// ─── Sheets (curated problem lists) ─────────────────────────────────
+Route::middleware('auth:sanctum')->prefix('sheets')->group(function () {
+    Route::get('', [SheetController::class, 'index']);
+    Route::get('{sheet}', [SheetController::class, 'show']);
+    Route::post('', [SheetController::class, 'store']);           // coach + admin
+    Route::put('{sheet}', [SheetController::class, 'update']);
+    Route::delete('{sheet}', [SheetController::class, 'destroy']);
+    Route::post('{sheet}/problems', [SheetController::class, 'addProblem']);
+    Route::put('{sheet}/problems/order', [SheetController::class, 'reorder']);
+    Route::delete('{sheet}/problems/{question}', [SheetController::class, 'removeProblem']);
 });
 
 // ─── Question Tags ──────────────────────────────────────────────────
