@@ -4,12 +4,15 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\CreateSubmissionRequest;
+use App\Http\Requests\ListQuestionSubmissionsRequest;
 use App\Http\Requests\RunSampleRequest;
 use App\Http\Resources\SampleRunResource;
+use App\Http\Resources\SubmissionListResource;
 use App\Http\Resources\SubmissionResource;
 use App\Jobs\GradingJob;
 use App\Models\Question;
 use App\Models\Submission;
+use App\Models\UserSolvedQuestion;
 use App\Services\SubmissionService;
 use App\Traits\HasPagination;
 use Illuminate\Http\JsonResponse;
@@ -23,21 +26,53 @@ class SubmissionController extends Controller
         private readonly SubmissionService $service,
     ) {}
 
-    public function index(Question $question): JsonResponse
+    /**
+     * GET /api/questions/{question}/submissions — the public submission feed for
+     * a problem (Codeforces-style). Everyone sees each submission's verdict
+     * metadata and submitter. Full source_code/stderr is included only when the
+     * viewer may see it: their own rows always, and everyone else's only if the
+     * viewer is an admin, authored the question, or has solved it themselves.
+     */
+    public function index(ListQuestionSubmissionsRequest $request, Question $question): JsonResponse
     {
-        $user = request()->user();
+        $user = $request->user();
         $this->authorize('viewAnyForQuestion', [Submission::class, $question]);
 
-        $submissions = $question->submissions()
+        $filters = $request->validated();
+
+        // One existence check for the whole page (no N+1): may the viewer read
+        // everyone's source on this problem?
+        $solved = UserSolvedQuestion::query()
             ->where('user_id', $user->id)
+            ->where('question_id', $question->id)
+            ->exists();
+        $canSeeAllSource = $user->isAdmin()
+            || $question->created_by === $user->id
+            || $solved;
+
+        $submissions = $question->submissions()
+            ->with('user:id,name')
+            ->when(
+                filled($filters['status'] ?? null),
+                fn ($query) => $query->where('status', $filters['status'])
+            )
+            ->when(
+                filled($filters['user_id'] ?? null),
+                fn ($query) => $query->where('user_id', $filters['user_id'])
+            )
             ->orderByDesc('created_at')
             ->orderByDesc('id')
-            ->paginate($this->perPage(request()));
+            ->paginate($this->perPage($request));
 
-        $submissions->through(
-            fn (Submission $submission) => SubmissionResource::make($submission)
-                ->resolve(request())
-        );
+        $submissions->through(function (Submission $submission) use ($canSeeAllSource, $user) {
+            // Own rows are always fully visible; others' only when permitted.
+            $submission->setAttribute(
+                'can_view_source',
+                $canSeeAllSource || $submission->user_id === $user->id
+            );
+
+            return SubmissionListResource::make($submission)->resolve(request());
+        });
 
         return $this->success(
             $submissions,

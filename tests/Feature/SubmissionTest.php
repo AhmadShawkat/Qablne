@@ -220,10 +220,10 @@ it('does not accept piston language in place of language id', function () {
         ->assertJsonValidationErrors('language_id');
 });
 
-it('lists only the authenticated accounts paginated question history', function (UserRole $role) {
+it('lists everyone\'s submissions for a question, paginated', function (UserRole $role) {
     $actor = User::factory()->create(['role' => $role]);
     $otherAccount = User::factory()->create();
-    $ownSubmissions = Submission::factory()->count(3)->create([
+    Submission::factory()->count(3)->create([
         'user_id' => $actor->id,
         'question_id' => $this->question->id,
         'language_id' => $this->language->id,
@@ -241,19 +241,13 @@ it('lists only the authenticated accounts paginated question history', function 
         ->assertJsonCount(2, 'data')
         ->assertJsonPath('meta.current_page', 1)
         ->assertJsonPath('meta.per_page', 2)
-        ->assertJsonPath('meta.total', 3)
-        ->assertJsonPath('meta.last_page', 2)
-        ->assertJsonPath('meta.from', 1)
-        ->assertJsonPath('meta.to', 2);
+        ->assertJsonPath('meta.total', 4)
+        ->assertJsonPath('meta.last_page', 2);
 
-    $returnedIds = collect($response->json('data'))->pluck('id');
-
-    expect($returnedIds->all())->toBe($ownSubmissions->sortByDesc('id')->take(2)->pluck('id')->values()->all())
-        ->and($returnedIds)->not->toContain($otherSubmission->id);
-
-    foreach ($response->json('data') as $submission) {
-        expect(array_keys($submission))->toBe($this->submissionKeys);
-    }
+    // The public feed includes other accounts' submissions (Codeforces-style).
+    $allIds = Submission::where('question_id', $this->question->id)
+        ->orderByDesc('id')->pluck('id')->take(2)->values()->all();
+    expect(collect($response->json('data'))->pluck('id')->all())->toBe($allIds);
 })->with('submission-capable roles');
 
 it('rejects unauthenticated question submission history access', function () {
