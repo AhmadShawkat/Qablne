@@ -68,8 +68,20 @@ Therefore `user`, `provider`, and `admin` accounts can all browse and view quest
 create CP submissions, poll submissions they are allowed to view, list only their own
 per-question submission history, and retrieve only their own solved-problem progress.
 Provider and admin attempts are recorded against their own `users.id`; changing role
-does not merge progress with another account. Question creation, update, deletion, and
-other administrative management actions remain admin-only.
+does not merge progress with another account.
+
+**Coach is an additive capability, not a fourth role.** A coach is represented by a
+`coaches` profile row (granted through a coach application + admin approval), *not* by a
+value in `users.role`. This keeps the single-value role column unchanged while allowing any
+combination — a regular user who is also a coach, or a provider who is also a coach
+("provider-coach"). A user's coach status is checked via `User::isCoach()` (the presence of a
+`coaches` row), never off the role column, so becoming a coach never alters the role and a
+regular-user coach remains eligible for provider onboarding. Admins implicitly supersede
+coaches. Coaches may **author their own questions, tutorials, sheets, and contests** and manage
+only what they authored; admins manage anything. See §11.
+
+The auth payload (`/api/auth/me`, `login`, `register`) exposes `is_admin`, `is_provider`, and
+`is_coach` booleans so the SPA can gate UI without extra round-trips.
 
 ---
 
@@ -654,7 +666,11 @@ header read from the `XSRF-TOKEN` cookie.
 | POST   | `/api/auth/register`    | Register a regular user (no role input)          | Public  |
 | POST   | `/api/auth/login`       | Login → starts a session, sets session cookie   | Public  |
 | POST   | `/api/auth/logout`      | Invalidates the session, clears the cookie      | Auth    |
-| GET    | `/api/auth/me`          | Get current user + profile                      | Auth    |
+| GET    | `/api/auth/me`          | Get current user + profile (+ `is_admin`/`is_provider`/`is_coach` flags) | Auth    |
+
+> `login`, `register`, and `me` include `is_admin`, `is_provider`, and `is_coach` booleans on the
+> user payload (coach is an additive capability — see §3). The full coach/tutorials/sheets/contests
+> endpoint surface is documented in **§11** and in `docs/coach-feature/FRONTEND_INTEGRATION.md`.
 
 ### Profile
 
@@ -667,9 +683,18 @@ header read from the `XSRF-TOKEN` cookie.
 
 | Method | Endpoint                        | Description                                                 | Access   |
 |--------|----------------------------------|----------------------------------------------------------------|----------|
-| GET    | `/api/questions`                | List problems (filter: tag, difficulty, company, type)      | Auth     |
-| GET    | `/api/questions/{id}`           | Single problem detail + tags + companies + sample test cases | Auth     |
+| GET    | `/api/questions`                | List problems (filter: tag, difficulty, company, type). **Now filters by visibility: public + your own.** | Auth |
+| GET    | `/api/questions/{id}`           | Single problem detail + tags + companies + sample test cases. **+`visibility`, `source_url`, `author`; 403 for a private problem you don't own.** | Auth |
 | GET    | `/api/questions/solved`         | List problems solved by the authenticated account           | Auth     |
+| POST   | `/api/questions`                | **Create a question (visibility, optional `source_url`)**   | Admin **or coach** |
+| PUT    | `/api/questions/{id}`           | **Update a question**                                       | Admin, **or authoring coach (own only)** |
+| DELETE | `/api/questions/{id}`           | **Delete a question**                                       | Admin, **or authoring coach (own only)** |
+| GET    | `/api/coach/questions`          | **Coach dashboard — own questions, all visibilities**       | Admin **or coach** |
+| GET/POST/PUT/DELETE | `/api/questions/{id}/tutorial` | **One editorial per question (see §11)**     | View: anyone who can view the question · Write: admin or authoring coach |
+
+> **Change:** question authoring is no longer admin-only — coaches author and manage their own
+> problems. Each question has a `visibility` (`public`/`private`, default `public`) and an optional
+> `source_url`. The legacy `/api/admin/questions[...]` write routes still work. See §11.
 
 ### Submissions
 
@@ -678,7 +703,13 @@ header read from the `XSRF-TOKEN` cookie.
 | POST   | `/api/questions/{id}/submissions`  | Submit CP code under the authenticated account and queue grading          | Auth    |
 | POST   | `/api/questions/{id}/run`          | Run CP code synchronously against exposed samples only                    | Auth    |
 | GET    | `/api/submissions/{id}`            | Poll an owned submission; admins may inspect any individual submission    | Auth    |
-| GET    | `/api/questions/{id}/submissions`  | List only the authenticated account's submissions for this question       | Auth    |
+| GET    | `/api/questions/{id}/submissions`  | **Public submission feed for the problem** (everyone's rows). Filters `?status=`, `?user_id=`. | Auth    |
+
+> **Change:** the per-question submissions list is now a **public feed** (Codeforces-style). Every
+> row shows the submitter and verdict metadata; full `source_code`/`stderr` is included only when the
+> viewer may read it — their own rows always, and others' rows only if the viewer is an admin,
+> authored the question, or has solved it (row flag `can_view_source`). The single-submission detail
+> (`GET /api/submissions/{id}`) is unchanged (owner/admin). See §11.
 
 Both submission creation and sample execution accept only `language_id` and
 `source_code`; source code is limited to 65,535 characters. `piston_language`,
@@ -936,9 +967,10 @@ A provider might raise their hourly price after a booking is made. The appointme
 - [ ] SQL question type (schema_sql + row-set comparison judging)
 - [ ] Google Calendar sync (optional, provider can connect their account)
 - [ ] WhatsApp notifications via Twilio
-- [ ] Reviews and ratings for providers
+- [x] Reviews and ratings for providers
 - [ ] Student progress heatmap (solved problems over time)
-- [ ] Problem sets and custom contest creation
+- [x] Problem sets and custom contest creation *(implemented as Sheets + full ICPC Contests — see §11)*
+- [x] Coach role, editorials/tutorials, and public submission feed *(see §11)*
 
 ### Phase 3
 - [ ] Internal payment gateway (Stripe)
@@ -946,6 +978,70 @@ A provider might raise their hourly price after a booking is made. The appointme
 - [ ] Collaborative code editor during interview sessions
 - [ ] Video interview integration (Jitsi / Daily.co)
 - [ ] AI-powered post-session feedback
+
+---
+
+## 11. Coach Capability, Editorials, Sheets & Contests
+
+This section documents the coach feature set. The complete request/response contract for the
+frontend lives in `docs/coach-feature/FRONTEND_INTEGRATION.md`.
+
+### 11.1 Coach capability & application
+- **Coach** is an additive capability (a `coaches` row), independent of `users.role` (see §3).
+- Granted via an application reviewed by an admin, mirroring the provider flow but **without changing
+  the role**: apply → admin approves → a `coaches` profile is created and expertise categories synced.
+- Endpoints: `POST /api/coach/applications`, `GET /api/coach/application`, `GET|PUT /api/coach/profile`;
+  admin `GET /api/admin/coach-applications[/{id}]`, `PUT .../{id}/approve`, `PUT .../{id}/reject`.
+
+### 11.2 New tables
+- `coaches` — `user_id` (unique), `bio?`, `codeforces_url?`, `leetcode_url?`, `github_url?`,
+  `is_active`, timestamps, soft deletes. Pivot `category_coach`.
+- `coach_applications` — `user_id`, `motivation`, `bio?`, three url columns, `category_ids` (json),
+  `status` (`pending`/`approved`/`rejected`), `reviewed_by?`, `reviewed_at?`, `rejection_note?`.
+- `questions` gains **`visibility`** (`public`/`private`, default `public`) and **`source_url`** (nullable).
+  `questions.created_by` is now populated (author) and enforced for coach ownership.
+- `tutorials` — one per question (unique `question_id`): `body` (rich text), `video_urls` (json array
+  of `{url, title?}`), `created_by?`.
+- `sheets` — `title`, `description?`, `visibility`, `created_by`; pivot `sheet_question` (`position`).
+- `contests` — `title`, `description?`, `created_by`, `starts_at`, `ends_at`, `freeze_minutes`,
+  `allow_virtual`, `is_team_based`, `penalty_per_wrong`, `status` (`draft`/`published`).
+- `contest_problems` — `contest_id`, `question_id`, `alias` (A, B, …), `position`, `points`.
+- `contest_participants` — `contest_id`, `user_id?`, `team_id?`, `type` (`individual`/`team`),
+  `virtual_started_at?`.
+- `contest_teams` + `contest_team_user` (`is_captain`) — team registration.
+- `contest_submissions` — links a graded `submissions` row to its contest context
+  (`contest_problem_id`, `participant_id`, `submitted_at`); the `submissions` table is unchanged.
+
+### 11.3 Questions, tutorials, submissions
+- **Question authoring** is now open to coaches and admins; a coach may edit/delete only questions they
+  authored. `visibility` gates reads everywhere (public + own; admins see all); private problems 404/403
+  to non-owners; the daily/recommended engine only surfaces public problems.
+- **Tutorials** (LeetCode-style editorials): one per question, `GET|POST|PUT|DELETE
+  /api/questions/{id}/tutorial`. Viewable by anyone who can view the question; writable by an admin or
+  the authoring coach. POST upserts (1:1).
+- **Public submission feed**: `GET /api/questions/{id}/submissions` is public; full source is gated by
+  `can_view_source` (own rows always; others' only for admin / question author / a solver).
+
+### 11.4 Sheets
+- Curated ordered problem lists (coach + admin), `public`/`private`. `GET /api/sheets`,
+  `GET /api/sheets/{id}`, `POST/PUT/DELETE /api/sheets[/{id}]`, and problem management
+  `POST /api/sheets/{id}/problems`, `DELETE /api/sheets/{id}/problems/{question}`,
+  `PUT /api/sheets/{id}/problems/order`. Viewing shows per-problem solved state; private problems inside
+  a public sheet are hidden from non-owners.
+
+### 11.5 Contests (full ICPC)
+- Coaches/admins create contests; users register individually (`POST /api/contests/{id}/register`) or as
+  teams (`POST /api/contests/{id}/teams`), or run virtually (`POST /api/contests/{id}/virtual/start`).
+- **Contest-scoped visibility override** — a contest problem may reference a private question, revealed
+  only to admin/owner (always), to registered participants during the live window, and to everyone after
+  the contest ends. Problem endpoints: `GET /api/contests/{id}/problems`,
+  `GET /api/contests/{id}/problems/{alias}`, `POST` (add), `DELETE` (remove).
+- **Submissions** during a contest: `POST /api/contests/{id}/problems/{alias}/submissions` (registered
+  participants, live window only) — reuses the normal grading pipeline and records the contest link.
+- **Standings**: `GET /api/contests/{id}/standings?mode=real|virtual` — ranked by problems solved then
+  penalty (solve-minutes + `penalty_per_wrong` × rejected attempts before the solve), with per-problem
+  first-solve flags, scoreboard **freeze** for non-privileged viewers in the final window, and separate
+  **virtual** boards on each participant's own clock.
 
 ---
 
