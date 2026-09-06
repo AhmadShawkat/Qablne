@@ -21,7 +21,7 @@ Pint, mark it ✅ here with branch + SHA, commit & push under the user's identit
 | 7A | Contests core + problems + registration + visibility override | ✅ done | `Qablne/contests-core` | `affceb2` |
 | 7B | Contest submissions + standings + penalty + first-solve | ✅ done | `Qablne/contests-standings` | `647a6cc` |
 | 7C | Contest teams | ✅ done | `Qablne/contests-teams` | `08c9115` |
-| 7D | Contest freeze + virtual participation | ✅ done | `Qablne/contests-freeze-virtual` | _pending push_ |
+| 7D | Contest freeze + virtual participation | ✅ done | `Qablne/contests-freeze-virtual` | `0cbe5bd` |
 
 **🎉 All 7 slices complete.** Every branch is pushed; merge in order (1 → 7D). See the per-slice
 notes below and the plan for the `Qablne.md` contract updates still to apply.
