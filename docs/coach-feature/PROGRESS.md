@@ -16,7 +16,7 @@ Pint, mark it ✅ here with branch + SHA, commit & push under the user's identit
 | 2 | Coach application (apply → admin approve/reject) | ✅ done | `Qablne/coach-application` | `49248ee` |
 | 3 | Coach questions + visibility + source_url + dashboard | ✅ done | `Qablne/coach-questions` | `4453cbc` |
 | 4 | Tutorials (1:1 per question) | ✅ done | `Qablne/tutorials` | `4531b1d` |
-| 5 | Public submissions list with gated source | todo | `Qablne/public-submissions` | — |
+| 5 | Public submissions list with gated source | ✅ done | `Qablne/public-submissions` | `5d3f9e2` |
 | 6 | Sheets (curated ordered lists) | todo | `Qablne/sheets` | — |
 | 7A | Contests core + problems + registration + visibility override | todo | `Qablne/contests-core` | — |
 | 7B | Contest submissions + standings + penalty + first-solve | todo | `Qablne/contests-standings` | — |
@@ -130,3 +130,31 @@ question; a coach only on the questions they authored.
 - Tests: `TutorialTest` (10) — all pass
 
 **Tests:** 580/581 pass (only the pre-existing `TagTest` failure remains).
+
+## Slice 5 — Public submissions list with gated source ✅
+
+The per-question submissions feed is now public (Codeforces-style): everyone sees each
+submission's verdict metadata and submitter identity. Full `source_code`/`stderr` is included only
+when the viewer may read it — their own rows always, and others' only if the viewer is an admin,
+authored the question, or has already solved it.
+
+**Key decisions:**
+- The `can_view_source` decision is computed **once per page** in the controller (one
+  `user_solved_questions` existence check + admin/author checks), then stamped per row as an
+  attribute — **no N+1**. Own rows are always visible regardless.
+- Introduced a dedicated **`SubmissionListResource`** (adds `user`, `can_view_source`, conditional
+  `source_code`/`stderr`). The single-submission detail (`GET /api/submissions/{id}`) and its
+  `SubmissionResource` are **unchanged** — that endpoint stays admin/owner-only, so its source was
+  never public.
+- Added `status` + `user_id` query filters (validated → 422).
+- **Contract change:** the existing `SubmissionTest` "lists only the authenticated account's
+  history" test was rewritten to "lists everyone's submissions" (the intended new behavior).
+
+**Added / changed:**
+- `app/Http/Requests/ListQuestionSubmissionsRequest.php` (status, user_id filters)
+- `app/Http/Resources/SubmissionListResource.php` (gated source)
+- `SubmissionController::index`: public list, page-level source gate, eager-load user, filters
+- Localization: `messages.validation` submission_status_in / submission_user_id_* (en+ar)
+- Tests: new `PublicSubmissionsTest` (7); `SubmissionTest` index test updated — all pass
+
+**Tests:** 587/588 pass (only the pre-existing `TagTest` failure remains).
