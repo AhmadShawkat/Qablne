@@ -18,7 +18,7 @@ Pint, mark it ✅ here with branch + SHA, commit & push under the user's identit
 | 4 | Tutorials (1:1 per question) | ✅ done | `Qablne/tutorials` | `4531b1d` |
 | 5 | Public submissions list with gated source | ✅ done | `Qablne/public-submissions` | `5d3f9e2` |
 | 6 | Sheets (curated ordered lists) | ✅ done | `Qablne/sheets` | `e67ecd9` |
-| 7A | Contests core + problems + registration + visibility override | todo | `Qablne/contests-core` | — |
+| 7A | Contests core + problems + registration + visibility override | ✅ done | `Qablne/contests-core` | _pending push_ |
 | 7B | Contest submissions + standings + penalty + first-solve | todo | `Qablne/contests-standings` | — |
 | 7C | Contest teams | todo | `Qablne/contests-teams` | — |
 | 7D | Contest freeze + virtual participation | todo | `Qablne/contests-freeze-virtual` | — |
@@ -189,3 +189,39 @@ own per-problem solved state; owners edit only their own sheets (admins any).
 - Tests: `SheetTest` (10) — all pass
 
 **Tests:** 597/598 pass (only the pre-existing `TagTest` failure remains).
+
+## Slice 7A — Contests core + problems + registration + visibility override ✅
+
+The ICPC contest foundation: coaches/admins create contests (draft/published, individual or team,
+freeze + virtual flags carried for later stages), attach questions as lettered problems, and users
+register as individuals. Contest lifecycle state (draft/upcoming/running/ended) is **derived from
+the clock**, not stored.
+
+**Key decisions:**
+- **Contest-scoped visibility override** (`ContestService::canAccessProblems`) is the only place a
+  private/unpublished question is revealed: admin/owner always; before start → locked; during the
+  live window → registered participants only; after end → public. The problem-view endpoints use a
+  dedicated `ContestProblemResource` that bypasses the global question visibility (access already
+  authorized), exposing statement/samples but never hidden test cases.
+- **Adding a problem is gated by the actor's own question visibility** (`authorize('view', $question)`)
+  so a coach can't add — and thereby leak — someone else's private problem. Admins add any.
+- Aliases auto-assign spreadsheet-style (A..Z, AA..); duplicate question or alias → 409.
+- Individual registration only here; team contests reject it with 409 (teams arrive in 7C). The
+  `contest_participants.team_id` column exists now but its FK is deferred to 7C.
+- `contest_problems` has no timestamps (`$timestamps = false`).
+
+**Added:**
+- Enums `ContestStatus`, `ContestParticipantType`
+- Migrations `create_contests_table`, `create_contest_problems_table`, `create_contest_participants_table`
+- Models `Contest` (lifecycle helpers, `scopeVisibleTo`), `ContestProblem`, `ContestParticipant`
+- `ContestPolicy` (view = admin|owner|published; create = admin|coach; manage/register gated)
+- `ContestService` (getAllVisible / createForOwner / addProblem / removeProblem / registerIndividual / canAccessProblems / findProblemByAlias / alias generator)
+- Requests: `StoreContestRequest` (timing + freeze≤duration), `UpdateContestRequest`, `AddContestProblemRequest`, `ListContestsRequest`
+- Resources: `ContestSummaryResource`, `ContestDetailResource`, `ContestProblemSummaryResource`, `ContestProblemResource`
+- Controllers: `ContestController`, `ContestProblemController`
+- Routes: `contests/` (CRUD + register + problems index/show/add/remove)
+- Localization: `resources/lang/{en,ar}/contests.php` + `models.php` (contest, contest_problem)
+- Factories: `ContestFactory` (draft/running/ended/teamBased/ownedBy), `ContestProblemFactory`, `ContestParticipantFactory`
+- Tests: `ContestCoreTest` (13) — all pass
+
+**Tests:** 610/611 pass (only the pre-existing `TagTest` failure remains).
