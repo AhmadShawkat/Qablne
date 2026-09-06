@@ -17,7 +17,7 @@ Pint, mark it ✅ here with branch + SHA, commit & push under the user's identit
 | 3 | Coach questions + visibility + source_url + dashboard | ✅ done | `Qablne/coach-questions` | `4453cbc` |
 | 4 | Tutorials (1:1 per question) | ✅ done | `Qablne/tutorials` | `4531b1d` |
 | 5 | Public submissions list with gated source | ✅ done | `Qablne/public-submissions` | `5d3f9e2` |
-| 6 | Sheets (curated ordered lists) | ✅ done | `Qablne/sheets` | _pending push_ |
+| 6 | Sheets (curated ordered lists) | ✅ done | `Qablne/sheets` | `e67ecd9` |
 | 7A | Contests core + problems + registration + visibility override | todo | `Qablne/contests-core` | — |
 | 7B | Contest submissions + standings + penalty + first-solve | todo | `Qablne/contests-standings` | — |
 | 7C | Contest teams | todo | `Qablne/contests-teams` | — |
