@@ -10,6 +10,7 @@ use App\Http\Resources\ContestDetailResource;
 use App\Http\Resources\ContestSummaryResource;
 use App\Models\Contest;
 use App\Services\ContestService;
+use App\Services\ContestStandingsService;
 use App\Traits\HasPagination;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -19,7 +20,8 @@ class ContestController extends Controller
     use HasPagination;
 
     public function __construct(
-        private readonly ContestService $service
+        private readonly ContestService $service,
+        private readonly ContestStandingsService $standingsService,
     ) {}
 
     public function index(ListContestsRequest $request): JsonResponse
@@ -101,5 +103,18 @@ class ContestController extends Controller
         $this->service->registerIndividual($contest, $request->user());
 
         return $this->success(null, trans('contests.registered'));
+    }
+
+    /**
+     * GET /api/contests/{contest}/standings — the ICPC scoreboard.
+     */
+    public function standings(Request $request, Contest $contest): JsonResponse
+    {
+        $this->authorize('view', $contest);
+
+        return $this->success(
+            $this->standingsService->compute($contest),
+            trans('contests.standings_retrieved')
+        );
     }
 }
