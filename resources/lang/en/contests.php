@@ -6,6 +6,8 @@ return [
     'not_registered' => 'You must register for this contest before submitting.',
     'contest_over' => 'This contest has ended; submissions are closed.',
     'standings_retrieved' => 'Standings retrieved.',
+    'virtual_started' => 'Your virtual participation has started.',
+    'virtual_not_allowed' => 'This contest does not allow virtual participation.',
     'team_registered' => 'Your team is registered for this contest.',
     'not_team_contest' => 'This contest does not accept team registration.',
     'member_already_participating' => 'One of the members is already participating in this contest.',

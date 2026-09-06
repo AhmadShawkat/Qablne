@@ -106,15 +106,31 @@ class ContestController extends Controller
     }
 
     /**
-     * GET /api/contests/{contest}/standings — the ICPC scoreboard.
+     * GET /api/contests/{contest}/standings — the ICPC scoreboard. `?mode=virtual`
+     * scores virtual participants on their own clocks; the default real board is
+     * frozen for non-privileged viewers during the freeze window.
      */
     public function standings(Request $request, Contest $contest): JsonResponse
     {
         $this->authorize('view', $contest);
 
+        $mode = $request->query('mode') === 'virtual' ? 'virtual' : 'real';
+
         return $this->success(
-            $this->standingsService->compute($contest),
+            $this->standingsService->compute($contest, $request->user(), $mode),
             trans('contests.standings_retrieved')
         );
+    }
+
+    /**
+     * POST /api/contests/{contest}/virtual/start — begin a personal virtual run.
+     */
+    public function virtualStart(Request $request, Contest $contest): JsonResponse
+    {
+        $this->authorize('view', $contest);
+
+        $this->service->startVirtual($contest, $request->user());
+
+        return $this->success(null, trans('contests.virtual_started'));
     }
 }
