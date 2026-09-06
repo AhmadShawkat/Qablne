@@ -18,7 +18,7 @@ Pint, mark it ✅ here with branch + SHA, commit & push under the user's identit
 | 4 | Tutorials (1:1 per question) | ✅ done | `Qablne/tutorials` | `4531b1d` |
 | 5 | Public submissions list with gated source | ✅ done | `Qablne/public-submissions` | `5d3f9e2` |
 | 6 | Sheets (curated ordered lists) | ✅ done | `Qablne/sheets` | `e67ecd9` |
-| 7A | Contests core + problems + registration + visibility override | ✅ done | `Qablne/contests-core` | _pending push_ |
+| 7A | Contests core + problems + registration + visibility override | ✅ done | `Qablne/contests-core` | `affceb2` |
 | 7B | Contest submissions + standings + penalty + first-solve | todo | `Qablne/contests-standings` | — |
 | 7C | Contest teams | todo | `Qablne/contests-teams` | — |
 | 7D | Contest freeze + virtual participation | todo | `Qablne/contests-freeze-virtual` | — |
