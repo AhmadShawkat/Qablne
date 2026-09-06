@@ -19,9 +19,9 @@ class CoachProfileResource extends JsonResource
                 'name' => $this->user?->name,
             ],
             'bio' => $this->bio,
-            'codeforces_url' => $this->codeforces_url,
-            'leetcode_url' => $this->leetcode_url,
-            'github_url' => $this->github_url,
+            'codeforces_url' => $this->when(filled($this->codeforces_url), $this->codeforces_url),
+            'leetcode_url' => $this->when(filled($this->leetcode_url), $this->leetcode_url),
+            'github_url' => $this->when(filled($this->github_url), $this->github_url),
             'is_active' => (bool) $this->is_active,
             'categories' => $this->whenLoaded('categories', fn () => $this->categories
                 ->map(fn ($category) => [

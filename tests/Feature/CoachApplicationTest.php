@@ -44,6 +44,20 @@ it('lets a regular user submit a pending coach application', function () {
     expect(CoachApplication::where('user_id', $this->user->id)->pending()->exists())->toBeTrue();
 });
 
+it('omits optional link keys when the coach did not provide them', function () {
+    $response = $this->actingAs($this->user)->postJson('/api/coach/applications', [
+        'motivation' => 'I have coached competitive programmers for five years and want to help here.',
+        'category_ids' => $this->categories->pluck('id')->all(),
+        'codeforces_url' => 'https://codeforces.com/profile/tourist',
+        // leetcode_url and github_url intentionally omitted
+    ]);
+
+    $response->assertCreated()
+        ->assertJsonPath('data.codeforces_url', 'https://codeforces.com/profile/tourist')
+        ->assertJsonMissingPath('data.leetcode_url')
+        ->assertJsonMissingPath('data.github_url');
+});
+
 it('lets a provider also apply to become a coach', function () {
     $provider = User::factory()->create(['role' => UserRole::Provider]);
 
