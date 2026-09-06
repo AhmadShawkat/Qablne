@@ -16,6 +16,8 @@ return [
     'coach_application' => 'طلب مدرب',
     'tutorial' => 'شرح',
     'sheet' => 'قائمة',
+    'contest' => 'مسابقة',
+    'contest_problem' => 'مسألة مسابقة',
     'question' => 'سؤال',
     'test_case' => 'حالة اختبار',
     'question_tag' => 'ارتباط السؤال بالوسم',

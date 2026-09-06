@@ -7,6 +7,8 @@ use App\Http\Controllers\Api\CoachApplicationController;
 use App\Http\Controllers\Api\CoachController;
 use App\Http\Controllers\Api\CompanyController;
 use App\Http\Controllers\Api\CompanyQuestionController;
+use App\Http\Controllers\Api\ContestController;
+use App\Http\Controllers\Api\ContestProblemController;
 use App\Http\Controllers\Api\CountryController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\LanguageController;
@@ -145,6 +147,21 @@ Route::middleware('auth:sanctum')->prefix('sheets')->group(function () {
     Route::post('{sheet}/problems', [SheetController::class, 'addProblem']);
     Route::put('{sheet}/problems/order', [SheetController::class, 'reorder']);
     Route::delete('{sheet}/problems/{question}', [SheetController::class, 'removeProblem']);
+});
+
+// ─── Contests (ICPC) ────────────────────────────────────────────────
+Route::middleware('auth:sanctum')->prefix('contests')->group(function () {
+    Route::get('', [ContestController::class, 'index']);
+    Route::get('{contest}', [ContestController::class, 'show']);
+    Route::post('', [ContestController::class, 'store']);            // coach + admin
+    Route::put('{contest}', [ContestController::class, 'update']);
+    Route::delete('{contest}', [ContestController::class, 'destroy']);
+    Route::post('{contest}/register', [ContestController::class, 'register']);
+
+    Route::get('{contest}/problems', [ContestProblemController::class, 'index']);
+    Route::post('{contest}/problems', [ContestProblemController::class, 'store']);   // owner + admin
+    Route::get('{contest}/problems/{alias}', [ContestProblemController::class, 'show']);
+    Route::delete('{contest}/problems/{alias}', [ContestProblemController::class, 'destroy']);
 });
 
 // ─── Question Tags ──────────────────────────────────────────────────
