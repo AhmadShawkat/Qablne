@@ -12,6 +12,8 @@ return [
     'provider_availability' => 'الموعد المتاح',
     'provider_review' => 'التقييم',
     'provider_application' => 'طلب مقدم خدمة',
+    'coach' => 'مدرب',
+    'coach_application' => 'طلب مدرب',
     'question' => 'سؤال',
     'test_case' => 'حالة اختبار',
     'question_tag' => 'ارتباط السؤال بالوسم',

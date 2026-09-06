@@ -75,6 +75,11 @@ class User extends Authenticatable
         return $this->hasMany(ProviderApplication::class);
     }
 
+    public function coachApplications(): HasMany
+    {
+        return $this->hasMany(CoachApplication::class);
+    }
+
     public function createdQuestions(): HasMany
     {
         return $this->hasMany(Question::class, 'created_by');
