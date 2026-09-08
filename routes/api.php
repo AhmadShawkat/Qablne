@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\ContestSubmissionController;
 use App\Http\Controllers\Api\ContestTeamController;
 use App\Http\Controllers\Api\CountryController;
 use App\Http\Controllers\Api\DashboardController;
+use App\Http\Controllers\Api\GroupController;
 use App\Http\Controllers\Api\LanguageController;
 use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\ProviderApplicationController;
@@ -149,6 +150,19 @@ Route::middleware('auth:sanctum')->prefix('sheets')->group(function () {
     Route::post('{sheet}/problems', [SheetController::class, 'addProblem']);
     Route::put('{sheet}/problems/order', [SheetController::class, 'reorder']);
     Route::delete('{sheet}/problems/{question}', [SheetController::class, 'removeProblem']);
+});
+
+// ─── Groups (Codeforces-style; container for sheets + contests) ──────
+Route::middleware('auth:sanctum')->prefix('groups')->group(function () {
+    Route::get('', [GroupController::class, 'index']);
+    Route::get('{group}', [GroupController::class, 'show']);
+    Route::post('', [GroupController::class, 'store']);              // coach + admin
+    Route::put('{group}', [GroupController::class, 'update']);
+    Route::delete('{group}', [GroupController::class, 'destroy']);
+    Route::post('{group}/join', [GroupController::class, 'join']);   // request to join
+    Route::get('{group}/members', [GroupController::class, 'members']);            // owner + admin
+    Route::put('{group}/members/{member}/accept', [GroupController::class, 'acceptMember']);
+    Route::put('{group}/members/{member}/reject', [GroupController::class, 'rejectMember']);
 });
 
 // ─── Contests (ICPC) ────────────────────────────────────────────────

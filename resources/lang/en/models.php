@@ -16,6 +16,8 @@ return [
     'coach_application' => 'Coach application',
     'tutorial' => 'Tutorial',
     'sheet' => 'Sheet',
+    'group' => 'Group',
+    'group_member' => 'Group member',
     'contest' => 'Contest',
     'contest_problem' => 'Contest problem',
     'question' => 'Question',

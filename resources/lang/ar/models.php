@@ -16,6 +16,8 @@ return [
     'coach_application' => 'طلب مدرب',
     'tutorial' => 'شرح',
     'sheet' => 'قائمة',
+    'group' => 'مجموعة',
+    'group_member' => 'عضو مجموعة',
     'contest' => 'مسابقة',
     'contest_problem' => 'مسألة مسابقة',
     'question' => 'سؤال',
