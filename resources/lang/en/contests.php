@@ -40,5 +40,7 @@ return [
         'captain_required' => 'A team captain is required.',
         'captain_exists' => 'The selected captain does not exist.',
         'captain_in_members' => 'The captain must be one of the team members.',
+        'group_id_integer' => 'The :model group must be an integer.',
+        'group_id_exists' => 'The selected :model group does not exist.',
     ],
 ];

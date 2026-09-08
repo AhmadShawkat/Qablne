@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\ContestStatus;
+use App\Enums\GroupMemberStatus;
 use App\Traits\Filterable;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
@@ -24,6 +25,7 @@ class Contest extends Model
         'title',
         'description',
         'created_by',
+        'group_id',
         'starts_at',
         'ends_at',
         'freeze_minutes',
@@ -46,6 +48,11 @@ class Contest extends Model
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by')->withDefault(['name' => 'Admin']);
+    }
+
+    public function group(): BelongsTo
+    {
+        return $this->belongsTo(Group::class);
     }
 
     public function problems(): HasMany
@@ -104,6 +111,12 @@ class Contest extends Model
         return (int) $this->starts_at->diffInMinutes($this->ends_at);
     }
 
+    /**
+     * Restrict a query to contests the user may see. Admins see all; the creator
+     * always sees their own. A published contest is visible when it is standalone
+     * (no group) or when the user is the group's owner or an accepted member —
+     * so group-scoped contests stay members-only.
+     */
     public function scopeVisibleTo(Builder $query, User $user): Builder
     {
         if ($user->isAdmin()) {
@@ -111,8 +124,33 @@ class Contest extends Model
         }
 
         return $query->where(function (Builder $q) use ($user) {
-            $q->where('status', ContestStatus::Published->value)
-                ->orWhere('created_by', $user->id);
+            $q->where('created_by', $user->id)
+                ->orWhere(function (Builder $published) use ($user) {
+                    $published->where('status', ContestStatus::Published->value)
+                        ->where(fn (Builder $scope) => $this->scopeGroupVisible($scope, $user, 'contests'));
+                });
+        });
+    }
+
+    /**
+     * A row is group-visible when it has no group, or the user owns the group,
+     * or the user is an accepted member of it. Shared shape with Sheet.
+     */
+    protected function scopeGroupVisible(Builder $query, User $user, string $table): Builder
+    {
+        return $query->where(function (Builder $q) use ($user, $table) {
+            $q->whereNull("{$table}.group_id")
+                ->orWhereExists(fn ($sub) => $sub
+                    ->selectRaw('1')
+                    ->from('group_members')
+                    ->whereColumn('group_members.group_id', "{$table}.group_id")
+                    ->where('group_members.user_id', $user->id)
+                    ->where('group_members.status', GroupMemberStatus::Accepted->value))
+                ->orWhereExists(fn ($sub) => $sub
+                    ->selectRaw('1')
+                    ->from('groups')
+                    ->whereColumn('groups.id', "{$table}.group_id")
+                    ->where('groups.created_by', $user->id));
         });
     }
 }

@@ -40,5 +40,7 @@ return [
         'captain_required' => 'قائد الفريق مطلوب.',
         'captain_exists' => 'القائد المحدد غير موجود.',
         'captain_in_members' => 'يجب أن يكون القائد أحد أعضاء الفريق.',
+        'group_id_integer' => 'يجب أن تكون مجموعة :model عدداً صحيحاً.',
+        'group_id_exists' => 'المجموعة المحددة لـ :model غير موجودة.',
     ],
 ];

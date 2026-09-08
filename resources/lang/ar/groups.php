@@ -11,6 +11,8 @@ return [
     'join_pending' => 'طلب انضمامك قيد الموافقة.',
     'member_accepted' => 'تم قبول العضو.',
     'member_rejected' => 'تم رفض العضو.',
+    'not_group_owner' => 'يمكنك فقط ربط المحتوى بمجموعة تملكها.',
+    'has_attached_content' => 'لا تزال هذه المجموعة مرتبطة بمسابقات أو قوائم؛ افصلها أولاً.',
     'validation' => [
         'name_required' => 'اسم :model مطلوب.',
         'name_max' => 'يجب ألا يتجاوز اسم :model 255 حرفاً.',

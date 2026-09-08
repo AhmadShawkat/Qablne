@@ -21,5 +21,7 @@ return [
         'items_array' => 'The :model order must be an array.',
         'items_question_distinct' => 'The :model order must not repeat a problem.',
         'items_position_distinct' => 'The :model order must not repeat a position.',
+        'group_id_integer' => 'The :model group must be an integer.',
+        'group_id_exists' => 'The selected :model group does not exist.',
     ],
 ];

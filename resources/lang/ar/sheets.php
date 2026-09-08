@@ -21,5 +21,7 @@ return [
         'items_array' => 'يجب أن يكون ترتيب :model مصفوفة.',
         'items_question_distinct' => 'يجب ألا يكرر ترتيب :model أي مسألة.',
         'items_position_distinct' => 'يجب ألا يكرر ترتيب :model أي موضع.',
+        'group_id_integer' => 'يجب أن تكون مجموعة :model عدداً صحيحاً.',
+        'group_id_exists' => 'المجموعة المحددة لـ :model غير موجودة.',
     ],
 ];

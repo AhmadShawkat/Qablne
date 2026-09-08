@@ -73,7 +73,7 @@ class SheetController extends Controller
     {
         $this->authorize('update', $sheet);
 
-        $sheet = $this->service->update($sheet, $request->validated());
+        $sheet = $this->service->updateForOwner($sheet, $request->validated(), $request->user());
 
         return $this->success(
             SheetSummaryResource::make($sheet->loadCount('questions'))->resolve($request),

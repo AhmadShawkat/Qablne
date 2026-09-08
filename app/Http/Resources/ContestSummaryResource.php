@@ -20,6 +20,7 @@ class ContestSummaryResource extends JsonResource
             'ends_at' => $this->ends_at?->toISOString(),
             'is_team_based' => (bool) $this->is_team_based,
             'allow_virtual' => (bool) $this->allow_virtual,
+            'group_id' => $this->group_id === null ? null : (int) $this->group_id,
             'participants_count' => (int) ($this->participants_count ?? 0),
             'creator' => [
                 'id' => $this->created_by === null ? null : (int) $this->created_by,

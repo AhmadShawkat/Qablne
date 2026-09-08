@@ -14,9 +14,23 @@ class ContestPolicy
 
     public function view(User $user, Contest $contest): bool
     {
-        return $user->isAdmin()
-            || $contest->created_by === $user->id
-            || $contest->isPublished();
+        if ($user->isAdmin() || $contest->created_by === $user->id) {
+            return true;
+        }
+
+        if (! $contest->isPublished()) {
+            return false;
+        }
+
+        if ($contest->group_id === null) {
+            return true;
+        }
+
+        // Group-scoped: only the group owner or an accepted member may view.
+        $group = $contest->group;
+
+        return $group !== null
+            && ($group->created_by === $user->id || $group->hasAcceptedMember($user));
     }
 
     public function create(User $user): bool

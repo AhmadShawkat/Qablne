@@ -8,6 +8,7 @@ use App\Models\ContestParticipant;
 use App\Models\ContestProblem;
 use App\Models\ContestSubmission;
 use App\Models\ContestTeam;
+use App\Models\Group;
 use App\Models\Submission;
 use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -42,9 +43,40 @@ class ContestService extends BaseService
 
     public function createForOwner(array $data, User $author): Contest
     {
+        $this->guardGroupAttachment($data, $author);
         $data['created_by'] = $author->id;
 
         return Contest::create($data);
+    }
+
+    /**
+     * Update a contest, first ensuring the actor may attach it to any group named
+     * in the payload (admins may attach anywhere; others only to a group they own).
+     */
+    public function updateForOwner(Contest $contest, array $data, User $actor): Contest
+    {
+        $this->guardGroupAttachment($data, $actor);
+
+        return $this->update($contest, $data);
+    }
+
+    /**
+     * A non-admin may only attach a contest to a group they own.
+     */
+    private function guardGroupAttachment(array $data, User $actor): void
+    {
+        if (! array_key_exists('group_id', $data) || $data['group_id'] === null || $actor->isAdmin()) {
+            return;
+        }
+
+        $ownsGroup = Group::query()
+            ->whereKey($data['group_id'])
+            ->where('created_by', $actor->id)
+            ->exists();
+
+        if (! $ownsGroup) {
+            throw new HttpException(403, trans('groups.not_group_owner'));
+        }
     }
 
     /**

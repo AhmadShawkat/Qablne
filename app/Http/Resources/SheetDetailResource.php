@@ -22,6 +22,7 @@ class SheetDetailResource extends JsonResource
             'visibility' => $this->visibility instanceof QuestionVisibility
                 ? $this->visibility->value
                 : (string) $this->visibility,
+            'group_id' => $this->group_id === null ? null : (int) $this->group_id,
             'creator' => [
                 'id' => $this->created_by === null ? null : (int) $this->created_by,
                 'name' => $this->creator?->name,

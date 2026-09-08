@@ -11,6 +11,8 @@ return [
     'join_pending' => 'Your request to join is pending approval.',
     'member_accepted' => 'Member accepted.',
     'member_rejected' => 'Member rejected.',
+    'not_group_owner' => 'You can only attach content to a group you own.',
+    'has_attached_content' => 'This group still has contests or sheets attached; detach them first.',
     'validation' => [
         'name_required' => 'The :model name is required.',
         'name_max' => 'The :model name may not be longer than 255 characters.',

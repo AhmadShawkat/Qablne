@@ -27,6 +27,7 @@ class ContestDetailResource extends JsonResource
             'penalty_per_wrong' => (int) $this->penalty_per_wrong,
             'is_team_based' => (bool) $this->is_team_based,
             'allow_virtual' => (bool) $this->allow_virtual,
+            'group_id' => $this->group_id === null ? null : (int) $this->group_id,
             'participants_count' => (int) ($this->participants_count ?? 0),
             'is_registered' => (bool) $this->is_registered,
             'can_access_problems' => (bool) $this->can_access_problems,

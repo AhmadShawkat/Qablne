@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Group;
 use App\Models\Sheet;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -39,9 +40,40 @@ class SheetService extends BaseService
 
     public function createForOwner(array $data, User $author): Sheet
     {
+        $this->guardGroupAttachment($data, $author);
         $data['created_by'] = $author->id;
 
         return Sheet::create($data);
+    }
+
+    /**
+     * Update a sheet, first ensuring the actor may attach it to any group named
+     * in the payload (admins may attach anywhere; others only to a group they own).
+     */
+    public function updateForOwner(Sheet $sheet, array $data, User $actor): Sheet
+    {
+        $this->guardGroupAttachment($data, $actor);
+
+        return $this->update($sheet, $data);
+    }
+
+    /**
+     * A non-admin may only attach a sheet to a group they own.
+     */
+    private function guardGroupAttachment(array $data, User $actor): void
+    {
+        if (! array_key_exists('group_id', $data) || $data['group_id'] === null || $actor->isAdmin()) {
+            return;
+        }
+
+        $ownsGroup = Group::query()
+            ->whereKey($data['group_id'])
+            ->where('created_by', $actor->id)
+            ->exists();
+
+        if (! $ownsGroup) {
+            throw new HttpException(403, trans('groups.not_group_owner'));
+        }
     }
 
     /**

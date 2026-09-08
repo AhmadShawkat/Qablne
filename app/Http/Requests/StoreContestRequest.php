@@ -24,6 +24,7 @@ class StoreContestRequest extends FormRequest
             'is_team_based' => ['sometimes', 'boolean'],
             'penalty_per_wrong' => ['sometimes', 'integer', 'min:0', 'max:1440'],
             'status' => ['sometimes', 'string', 'in:draft,published'],
+            'group_id' => ['sometimes', 'nullable', 'integer', 'exists:groups,id'],
         ];
     }
 
@@ -57,6 +58,8 @@ class StoreContestRequest extends FormRequest
             'freeze_minutes.integer' => trans('contests.validation.freeze_integer', ['model' => $model]),
             'penalty_per_wrong.integer' => trans('contests.validation.penalty_integer', ['model' => $model]),
             'status.in' => trans('contests.validation.status_in', ['model' => $model]),
+            'group_id.integer' => trans('contests.validation.group_id_integer', ['model' => $model]),
+            'group_id.exists' => trans('contests.validation.group_id_exists', ['model' => $model]),
         ];
     }
 }

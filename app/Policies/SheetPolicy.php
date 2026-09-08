@@ -15,9 +15,23 @@ class SheetPolicy
 
     public function view(User $user, Sheet $sheet): bool
     {
-        return $user->isAdmin()
-            || $sheet->visibility === QuestionVisibility::Public
-            || $sheet->created_by === $user->id;
+        if ($user->isAdmin() || $sheet->created_by === $user->id) {
+            return true;
+        }
+
+        if ($sheet->visibility !== QuestionVisibility::Public) {
+            return false;
+        }
+
+        if ($sheet->group_id === null) {
+            return true;
+        }
+
+        // Group-scoped: only the group owner or an accepted member may view.
+        $group = $sheet->group;
+
+        return $group !== null
+            && ($group->created_by === $user->id || $group->hasAcceptedMember($user));
     }
 
     public function create(User $user): bool

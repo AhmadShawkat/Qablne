@@ -3,9 +3,12 @@
 namespace App\Services;
 
 use App\Enums\GroupMemberStatus;
+use App\Models\Contest;
 use App\Models\Group;
 use App\Models\GroupMember;
+use App\Models\Sheet;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -145,6 +148,21 @@ class GroupService extends BaseService
         ]);
 
         return $member;
+    }
+
+    /**
+     * Deleting a group would null out the group_id on its contests/sheets,
+     * silently turning group-only content into publicly visible standalone
+     * content. Block deletion while any content is still attached.
+     */
+    public function delete(Model $model): bool
+    {
+        if (Contest::where('group_id', $model->id)->exists()
+            || Sheet::where('group_id', $model->id)->exists()) {
+            throw new HttpException(409, trans('groups.has_attached_content'));
+        }
+
+        return parent::delete($model);
     }
 
     public function isAcceptedMember(int $groupId, User $user): bool

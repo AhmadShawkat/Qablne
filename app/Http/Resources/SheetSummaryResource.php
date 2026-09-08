@@ -20,6 +20,7 @@ class SheetSummaryResource extends JsonResource
             'visibility' => $this->visibility instanceof QuestionVisibility
                 ? $this->visibility->value
                 : (string) $this->visibility,
+            'group_id' => $this->group_id === null ? null : (int) $this->group_id,
             'questions_count' => (int) ($this->questions_count ?? 0),
             'creator' => [
                 'id' => $this->created_by === null ? null : (int) $this->created_by,

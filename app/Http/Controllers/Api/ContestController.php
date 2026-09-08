@@ -74,7 +74,7 @@ class ContestController extends Controller
     {
         $this->authorize('update', $contest);
 
-        $contest = $this->service->update($contest, $request->validated());
+        $contest = $this->service->updateForOwner($contest, $request->validated(), $request->user());
         $contest->loadCount('participants')->load('creator:id,name');
         $contest->setAttribute('is_registered', $this->service->isParticipant($contest, $request->user()));
         $contest->setAttribute('can_access_problems', $this->service->canAccessProblems($contest, $request->user()));

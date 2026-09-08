@@ -23,6 +23,7 @@ class UpdateContestRequest extends FormRequest
             'is_team_based' => ['sometimes', 'boolean'],
             'penalty_per_wrong' => ['sometimes', 'integer', 'min:0', 'max:1440'],
             'status' => ['sometimes', 'string', 'in:draft,published'],
+            'group_id' => ['sometimes', 'nullable', 'integer', 'exists:groups,id'],
         ];
     }
 
@@ -34,6 +35,8 @@ class UpdateContestRequest extends FormRequest
             'title.max' => trans('contests.validation.title_max', ['model' => $model]),
             'ends_at.after' => trans('contests.validation.ends_after_start', ['model' => $model]),
             'status.in' => trans('contests.validation.status_in', ['model' => $model]),
+            'group_id.integer' => trans('contests.validation.group_id_integer', ['model' => $model]),
+            'group_id.exists' => trans('contests.validation.group_id_exists', ['model' => $model]),
         ];
     }
 }
