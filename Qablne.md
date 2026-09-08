@@ -1002,8 +1002,8 @@ frontend lives in `docs/coach-feature/FRONTEND_INTEGRATION.md`.
   `questions.created_by` is now populated (author) and enforced for coach ownership.
 - `tutorials` — one per question (unique `question_id`): `body` (rich text), `video_urls` (json array
   of `{url, title?}`), `created_by?`.
-- `sheets` — `title`, `description?`, `visibility`, `created_by`; pivot `sheet_question` (`position`).
-- `contests` — `title`, `description?`, `created_by`, `starts_at`, `ends_at`, `freeze_minutes`,
+- `sheets` — `title`, `description?`, `visibility`, `created_by`, `group_id?`; pivot `sheet_question` (`position`).
+- `contests` — `title`, `description?`, `created_by`, `group_id?`, `starts_at`, `ends_at`, `freeze_minutes`,
   `allow_virtual`, `is_team_based`, `penalty_per_wrong`, `status` (`draft`/`published`).
 - `contest_problems` — `contest_id`, `question_id`, `alias` (A, B, …), `position`, `points`.
 - `contest_participants` — `contest_id`, `user_id?`, `team_id?`, `type` (`individual`/`team`),
@@ -1011,6 +1011,13 @@ frontend lives in `docs/coach-feature/FRONTEND_INTEGRATION.md`.
 - `contest_teams` + `contest_team_user` (`is_captain`) — team registration.
 - `contest_submissions` — links a graded `submissions` row to its contest context
   (`contest_problem_id`, `participant_id`, `submitted_at`); the `submissions` table is unchanged.
+- `groups` — `name`, `description?`, `created_by`, `visibility` (`public`/`private`), `join_policy`
+  (`open`/`approval_required`), `registration_opens_at?`, `registration_closes_at?`. A coach/admin-owned
+  container for sheets + contests.
+- `group_members` — `group_id`, `user_id`, `status` (`pending`/`accepted`/`rejected`), `reviewed_by?`,
+  `reviewed_at?`, `rejection_note?`; unique `(group_id, user_id)`.
+- `contests`/`sheets` each gain a nullable **`group_id`** (FK, nulled on group delete) associating the
+  row with a group.
 
 ### 11.3 Questions, tutorials, submissions
 - **Question authoring** is now open to coaches and admins; a coach may edit/delete only questions they
@@ -1027,7 +1034,8 @@ frontend lives in `docs/coach-feature/FRONTEND_INTEGRATION.md`.
   `GET /api/sheets/{id}`, `POST/PUT/DELETE /api/sheets[/{id}]`, and problem management
   `POST /api/sheets/{id}/problems`, `DELETE /api/sheets/{id}/problems/{question}`,
   `PUT /api/sheets/{id}/problems/order`. Viewing shows per-problem solved state; private problems inside
-  a public sheet are hidden from non-owners.
+  a public sheet are hidden from non-owners. A sheet may belong to a group (§11.6), which restricts it to
+  the group's members.
 
 ### 11.5 Contests (full ICPC)
 - Coaches/admins create contests; users register individually (`POST /api/contests/{id}/register`) or as
@@ -1042,6 +1050,27 @@ frontend lives in `docs/coach-feature/FRONTEND_INTEGRATION.md`.
   penalty (solve-minutes + `penalty_per_wrong` × rejected attempts before the solve), with per-problem
   first-solve flags, scoreboard **freeze** for non-privileged viewers in the final window, and separate
   **virtual** boards on each participant's own clock.
+- A contest may belong to a group (§11.6), which restricts registration, virtual start, and problem
+  access to the group's members (this holds even after the contest ends).
+
+### 11.6 Groups (Codeforces-style cohorts)
+- A **group** is a coach/admin-owned container for sheets and contests: `GET /api/groups`,
+  `GET /api/groups/{id}`, `POST/PUT/DELETE /api/groups[/{id}]`.
+- **Joining**: `POST /api/groups/{id}/join` — any authenticated non-owner requests to join. An `open`
+  group auto-accepts; an `approval_required` group files a **pending** request. Joining outside the
+  optional registration window (`registration_opens_at`/`registration_closes_at`) is a 409, and a
+  previously rejected user may request again.
+- **Review** (owner/admin): `GET /api/groups/{id}/members` (paginated, `?status=` filter),
+  `PUT /api/groups/{id}/members/{member}/accept`, `PUT .../reject` (optional `note`). Reviewing a
+  non-pending member is a 409.
+- **Visibility**: a group is listed/viewable to admins, its owner, anyone if `public`, and its accepted
+  members. `GroupSummary` carries the caller's `membership_status`; `GroupDetail` adds
+  `is_member`/`can_manage`. The member roster is owner/admin-only.
+- **Group-scoped content**: attaching a contest/sheet to a group (`group_id` on create/update — only a
+  group you own, else 403) makes it **members-only** — visible and usable (list, show, problems,
+  registration, team registration, virtual start) solely by the group owner, accepted members, and
+  admins. Standalone (`group_id` null) content keeps its normal public/published visibility. Deleting a
+  group that still has attached contests/sheets is a 409 — detach them first.
 
 ---
 

@@ -3,12 +3,14 @@
 namespace App\Services;
 
 use App\Enums\ContestParticipantType;
+use App\Enums\GroupMemberStatus;
 use App\Models\Contest;
 use App\Models\ContestParticipant;
 use App\Models\ContestProblem;
 use App\Models\ContestSubmission;
 use App\Models\ContestTeam;
 use App\Models\Group;
+use App\Models\GroupMember;
 use App\Models\Submission;
 use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -19,6 +21,12 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 class ContestService extends BaseService
 {
     protected string $model = Contest::class;
+
+    public function __construct(
+        private readonly GroupService $groupService
+    ) {
+        parent::__construct();
+    }
 
     /**
      * Published contests plus the caller's own drafts (admins see all).
@@ -120,6 +128,8 @@ class ContestService extends BaseService
      */
     public function registerIndividual(Contest $contest, User $user): void
     {
+        $this->assertGroupMember($contest, $user);
+
         if ($contest->is_team_based) {
             throw new HttpException(409, trans('contests.team_registration_required'));
         }
@@ -144,6 +154,20 @@ class ContestService extends BaseService
     {
         if (! $contest->is_team_based) {
             throw new HttpException(409, trans('contests.not_team_contest'));
+        }
+
+        // In a group contest every team member must be an accepted group member.
+        if ($contest->group_id !== null) {
+            $uniqueMembers = array_values(array_unique($memberIds));
+            $acceptedCount = GroupMember::query()
+                ->where('group_id', $contest->group_id)
+                ->whereIn('user_id', $uniqueMembers)
+                ->where('status', GroupMemberStatus::Accepted->value)
+                ->count();
+
+            if ($acceptedCount !== count($uniqueMembers)) {
+                throw new HttpException(403, trans('groups.not_member'));
+            }
         }
 
         return DB::transaction(function () use ($contest, $name, $memberIds, $captainId, $actor): ContestTeam {
@@ -249,6 +273,8 @@ class ContestService extends BaseService
      */
     public function startVirtual(Contest $contest, User $user): ContestParticipant
     {
+        $this->assertGroupMember($contest, $user);
+
         if (! $contest->allow_virtual) {
             throw new HttpException(403, trans('contests.virtual_not_allowed'));
         }
@@ -312,12 +338,38 @@ class ContestService extends BaseService
             return true;
         }
 
-        // After the real contest ends, the problem set is public.
+        // After the real contest ends, the problem set is public — except for a
+        // group contest, which stays members-only.
         if ($contest->hasEnded()) {
-            return true;
+            return $this->passesGroupGate($contest, $user);
         }
 
         return false;
+    }
+
+    /**
+     * Membership gate for a group-scoped contest: only accepted members (and the
+     * group owner, or an admin) may register or start a virtual run. Standalone
+     * contests always pass.
+     */
+    private function assertGroupMember(Contest $contest, User $user): void
+    {
+        if (! $this->passesGroupGate($contest, $user)) {
+            throw new HttpException(403, trans('groups.not_member'));
+        }
+    }
+
+    private function passesGroupGate(Contest $contest, User $user): bool
+    {
+        if ($contest->group_id === null || $user->isAdmin()) {
+            return true;
+        }
+
+        if ($this->groupService->isAcceptedMember($contest->group_id, $user)) {
+            return true;
+        }
+
+        return $contest->group !== null && $contest->group->created_by === $user->id;
     }
 
     public function findProblemByAlias(Contest $contest, string $alias): ContestProblem
