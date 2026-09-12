@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\CreateSubmissionRequest;
 use App\Http\Requests\ListQuestionSubmissionsRequest;
+use App\Http\Requests\ListSubmissionsRequest;
 use App\Http\Requests\RunSampleRequest;
+use App\Http\Resources\GlobalSubmissionResource;
 use App\Http\Resources\SampleRunResource;
 use App\Http\Resources\SubmissionListResource;
 use App\Http\Resources\SubmissionResource;
@@ -25,6 +27,25 @@ class SubmissionController extends Controller
     public function __construct(
         private readonly SubmissionService $service,
     ) {}
+
+    public function globalIndex(ListSubmissionsRequest $request): JsonResponse
+    {
+        $this->authorize('viewAny', Submission::class);
+
+        $submissions = $this->service->getGlobalFeed(
+            $request->validated(),
+            $request->user(),
+            $this->perPage($request)
+        );
+
+        $submissions->through(fn (Submission $submission) => GlobalSubmissionResource::make($submission)
+            ->resolve($request));
+
+        return $this->success(
+            $submissions,
+            trans('messages.list_retrieved', ['model' => trans('models.submission')])
+        );
+    }
 
     /**
      * GET /api/questions/{question}/submissions — the public submission feed for

@@ -8,7 +8,10 @@ use App\Models\Language;
 use App\Models\Question;
 use App\Models\Submission;
 use App\Models\TestCase;
+use App\Models\User;
 use App\Models\UserSolvedQuestion;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
@@ -22,6 +25,72 @@ class SubmissionService extends BaseService
         private readonly SqlExecutionService $sqlExecutionService
     ) {
         parent::__construct();
+    }
+
+    public function getGlobalFeed(
+        array $filters,
+        User $user,
+        int $perPage = 15
+    ): LengthAwarePaginator {
+        $query = Submission::query()
+            ->whereHas('question', fn (Builder $query) => $query->visibleTo($user))
+            ->with([
+                'user:id,name',
+                'question:id,title,question_type,visibility,created_by',
+                'language:id,piston_language,display_name',
+            ]);
+
+        if (filled($filters['search'] ?? null)) {
+            $search = $filters['search'];
+            $query->where(function (Builder $query) use ($search) {
+                $query->whereHas('question', fn (Builder $question) => $question
+                    ->where('title', 'like', "%{$search}%"))
+                    ->orWhereHas('user', fn (Builder $account) => $account
+                        ->where('name', 'like', "%{$search}%"));
+            });
+        }
+
+        $query
+            ->when(filled($filters['question_id'] ?? null), fn (Builder $query) => $query
+                ->where('question_id', $filters['question_id']))
+            ->when(filled($filters['type'] ?? null), fn (Builder $query) => $query
+                ->whereHas('question', fn (Builder $question) => $question
+                    ->where('question_type', $filters['type'])))
+            ->when(filled($filters['status'] ?? null), fn (Builder $query) => $query
+                ->where('status', $filters['status']))
+            ->when(filled($filters['language'] ?? null), fn (Builder $query) => $query
+                ->whereHas('language', fn (Builder $language) => $language
+                    ->where('piston_language', $filters['language'])))
+            ->when(filled($filters['user_id'] ?? null), fn (Builder $query) => $query
+                ->where('user_id', $filters['user_id']))
+            ->when(($filters['mine'] ?? false) === true, fn (Builder $query) => $query
+                ->where('user_id', $user->id))
+            ->when(filled($filters['date_from'] ?? null), fn (Builder $query) => $query
+                ->whereDate('created_at', '>=', $filters['date_from']))
+            ->when(filled($filters['date_to'] ?? null), fn (Builder $query) => $query
+                ->whereDate('created_at', '<=', $filters['date_to']));
+
+        $submissions = $query
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->paginate($perPage);
+
+        $solvedQuestionIds = UserSolvedQuestion::query()
+            ->where('user_id', $user->id)
+            ->whereIn('question_id', $submissions->getCollection()->pluck('question_id')->unique())
+            ->pluck('question_id')
+            ->flip();
+
+        $submissions->getCollection()->each(function (Submission $submission) use ($solvedQuestionIds, $user) {
+            $submission->setAttribute('can_view_source',
+                $user->isAdmin()
+                || $submission->user_id === $user->id
+                || $submission->question?->created_by === $user->id
+                || $solvedQuestionIds->has($submission->question_id)
+            );
+        });
+
+        return $submissions;
     }
 
     public function create(array $data): Submission

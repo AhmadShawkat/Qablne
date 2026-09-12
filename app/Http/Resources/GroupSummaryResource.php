@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Enums\GroupJoinPolicy;
+use App\Enums\GroupMemberStatus;
 use App\Enums\QuestionVisibility;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -14,6 +15,10 @@ class GroupSummaryResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
+        $user = $request->user();
+        $membership = $this->relationLoaded('members') ? $this->members->first() : null;
+        $isOwner = $user !== null && $this->created_by === $user->id;
+
         return [
             'id' => (int) $this->id,
             'name' => (string) $this->name,
@@ -27,10 +32,10 @@ class GroupSummaryResource extends JsonResource
             'registration_opens_at' => $this->registration_opens_at?->toISOString(),
             'registration_closes_at' => $this->registration_closes_at?->toISOString(),
             'members_count' => (int) ($this->members_count ?? 0),
-            'membership_status' => $this->when(
-                $this->relationLoaded('members'),
-                fn () => $this->members->first()?->status?->value
-            ),
+            'membership_status' => $membership?->status?->value,
+            'is_member' => $membership?->status === GroupMemberStatus::Accepted,
+            'is_owner' => $isOwner,
+            'can_manage' => $user !== null && ($user->isAdmin() || $isOwner),
             'creator' => [
                 'id' => $this->created_by === null ? null : (int) $this->created_by,
                 'name' => $this->creator?->name,

@@ -26,6 +26,7 @@ use App\Http\Controllers\Api\TagController;
 use App\Http\Controllers\Api\TestCaseController;
 use App\Http\Controllers\Api\TutorialController;
 use App\Http\Controllers\Api\UserController;
+use App\Http\Controllers\Api\UserLookupController;
 use App\Http\Controllers\Api\UserSolvedQuestionController;
 use Illuminate\Support\Facades\Route;
 
@@ -84,6 +85,9 @@ Route::middleware('auth:sanctum')->prefix('profiles')->group(function () {
     Route::get('', [ProfileController::class, 'show']);
     Route::put('', [ProfileController::class, 'update']);
 });
+
+// Resolve a name handle to a public user stub (for "add by name" UIs).
+Route::middleware('auth:sanctum')->get('/users/by-name/{name}', [UserLookupController::class, 'byName']);
 
 // ─── Provider (public) routes ───────────────────────────────────────
 Route::middleware('auth:sanctum')->prefix('providers')->group(function () {
@@ -154,15 +158,23 @@ Route::middleware('auth:sanctum')->prefix('sheets')->group(function () {
 
 // ─── Groups (Codeforces-style; container for sheets + contests) ──────
 Route::middleware('auth:sanctum')->prefix('groups')->group(function () {
+    Route::post('join/{token}', [GroupController::class, 'joinViaLink']);
     Route::get('', [GroupController::class, 'index']);
     Route::get('{group}', [GroupController::class, 'show']);
     Route::post('', [GroupController::class, 'store']);              // coach + admin
     Route::put('{group}', [GroupController::class, 'update']);
     Route::delete('{group}', [GroupController::class, 'destroy']);
-    Route::post('{group}/join', [GroupController::class, 'join']);   // request to join
+    Route::get('{group}/invite-link', [GroupController::class, 'inviteLink']);
+    Route::post('{group}/invitations', [GroupController::class, 'invite']);
     Route::get('{group}/members', [GroupController::class, 'members']);            // owner + admin
     Route::put('{group}/members/{member}/accept', [GroupController::class, 'acceptMember']);
     Route::put('{group}/members/{member}/reject', [GroupController::class, 'rejectMember']);
+});
+
+Route::middleware('auth:sanctum')->prefix('group-invitations')->group(function () {
+    Route::get('', [GroupController::class, 'invitations']);
+    Route::put('{invitation}/accept', [GroupController::class, 'acceptInvitation']);
+    Route::put('{invitation}/decline', [GroupController::class, 'declineInvitation']);
 });
 
 // ─── Contests (ICPC) ────────────────────────────────────────────────
@@ -247,6 +259,7 @@ Route::middleware('auth:sanctum')->prefix('user-solved-questions')->group(functi
 
 // ─── Submissions (authenticated users) ───────────────────────────────────
 Route::middleware('auth:sanctum')->prefix('submissions')->group(function () {
+    Route::get('', [SubmissionController::class, 'globalIndex']);
     Route::get('{submission}', [SubmissionController::class, 'show']);
 });
 

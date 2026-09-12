@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Enums\GroupMemberStatus;
+use App\Enums\GroupMemberType;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -18,6 +19,9 @@ class GroupMemberResource extends JsonResource
             'status' => $this->status instanceof GroupMemberStatus
                 ? $this->status->value
                 : (string) $this->status,
+            'type' => $this->type instanceof GroupMemberType
+                ? $this->type->value
+                : (string) $this->type,
             'user' => [
                 'id' => $this->user_id === null ? null : (int) $this->user_id,
                 'name' => $this->whenLoaded('user', fn () => $this->user?->name),

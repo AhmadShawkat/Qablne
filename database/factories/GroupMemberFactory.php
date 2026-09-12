@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Enums\GroupMemberStatus;
+use App\Enums\GroupMemberType;
 use App\Models\Group;
 use App\Models\GroupMember;
 use App\Models\User;
@@ -18,6 +19,8 @@ class GroupMemberFactory extends Factory
             'group_id' => Group::factory(),
             'user_id' => User::factory(),
             'status' => GroupMemberStatus::Pending->value,
+            'type' => GroupMemberType::JoinRequest->value,
+            'invited_by' => null,
             'reviewed_by' => null,
             'reviewed_at' => null,
             'rejection_note' => null,
@@ -28,6 +31,14 @@ class GroupMemberFactory extends Factory
     {
         return $this->state(fn (array $attributes) => [
             'status' => GroupMemberStatus::Accepted->value,
+        ]);
+    }
+
+    public function invitation(?User $inviter = null): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'type' => GroupMemberType::Invitation->value,
+            'invited_by' => $inviter?->id ?? User::factory(),
         ]);
     }
 

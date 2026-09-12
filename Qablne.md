@@ -26,7 +26,7 @@
 
 TechHire has two main features:
 
-**Problem Bank** — A curated library of coding problems, judged **in-platform** using a self-hosted [Piston](https://github.com/engineer-man/piston) code execution sandbox. Authenticated accounts write and submit code directly on the platform — no redirect to a third-party judge. Questions can be authored as CP, OOP, or SQL, but the current submission and grading contract supports **CP only**. OOP and SQL submission attempts are rejected with HTTP 422 until their grading strategies are implemented.
+**Problem Bank** — A curated library of coding problems, judged **in-platform** using a self-hosted [Piston](https://github.com/engineer-man/piston) code execution sandbox. Authenticated accounts write and submit code directly on the platform — no redirect to a third-party judge. CP and OOP submissions run through Piston, while SQL submissions run against an isolated in-memory SQLite database.
 
 **Interview Marketplace** — Students browse and book paid one-on-one technical interviews with verified providers (senior engineers, tech leads). Payment is handled externally between student and provider. The platform manages scheduling, status, and meeting links.
 
@@ -91,7 +91,7 @@ The auth payload (`/api/auth/me`, `login`, `register`) exposes `is_admin`, `is_p
 
 This platform runs its **own judge**, powered by a self-hosted Piston instance (Docker). Piston only executes code and returns stdout/stderr/exit info — the platform owns the supported CP judging logic, including test-case comparison and verdict mapping.
 
-**Question types**: `cp`, `oop`, `sql` — see `questions.question_type` in the schema below. Only `cp` currently enters the submissions pipeline. OOP and SQL are authoring contracts for planned grading strategies and cannot currently be submitted.
+**Question types**: `cp`, `oop`, `sql` — see `questions.question_type` in the schema below. All three types enter the submissions pipeline: CP uses stdin/stdout comparison, OOP adds a language-specific driver harness, and SQL compares structured row sets in SQLite.
 
 ```
 [Admin]
@@ -138,9 +138,9 @@ This platform runs its **own judge**, powered by a self-hosted Piston instance (
 > Docker (`docker-compose up piston_api`), install the language packages you need
 > (`java`, `cpp`, `python`, `sqlite3`, etc.), and point the backend at your own instance.
 
-> **Planned grading only:** OOP still needs a language-aware driver harness strategy,
-> and SQL still needs structured row-set comparison rather than stdout string
-> comparison. Neither question type is accepted by the current submission endpoint.
+> **Type-specific grading:** OOP combines the submitted source with the configured
+> language driver before Piston execution. SQL omits `language_id` and executes the
+> submitted query against a throwaway in-memory SQLite database.
 
 > **Concurrency**: grading runs through Laravel queued jobs so submission spikes (e.g.
 > many students submitting during a class) don't block the web server or overwhelm the
@@ -256,8 +256,16 @@ and CSRF protection — not a bearer token stored in `localStorage`.
 ```sql
 CREATE TABLE users (
     id                BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    name              VARCHAR(100)    NOT NULL,
+    name              VARCHAR(100)    NOT NULL UNIQUE,
+    -- `name` is the single public handle used everywhere (groups, contests,
+    -- standings, lookups): unique and restricted to ^[A-Za-z0-9_]{3,30}$ at the
+    -- validation layer. There is no separate username field.
     email             VARCHAR(191)    NOT NULL UNIQUE,
+    name_changed_at   TIMESTAMP       NULL,
+    -- Records the last rename (null = never changed since registration). `name`
+    -- is immutable except during a fixed window each year — January 1–2 — and
+    -- then only once per calendar year. The initial name set at registration is
+    -- not a change. A rename attempt outside the window is a 409.
     password          VARCHAR(255)    NOT NULL,
     -- 255 is required — bcrypt hashes are 60 chars but Laravel standard is 255
     role              ENUM('user','provider','admin') NOT NULL DEFAULT 'user',
@@ -700,8 +708,9 @@ header read from the `XSRF-TOKEN` cookie.
 
 | Method | Endpoint                           | Description                                                                | Access  |
 |--------|-------------------------------------|-------------------------------------------------------------------------------|---------|
-| POST   | `/api/questions/{id}/submissions`  | Submit CP code under the authenticated account and queue grading          | Auth    |
-| POST   | `/api/questions/{id}/run`          | Run CP code synchronously against exposed samples only                    | Auth    |
+| POST   | `/api/questions/{id}/submissions`  | Submit CP, OOP, or SQL source under the authenticated account and queue grading | Auth |
+| POST   | `/api/questions/{id}/run`          | Run CP, OOP, or SQL source synchronously against exposed samples only     | Auth    |
+| GET    | `/api/submissions`                 | Global submissions feed. Filters: `search`, `question_id`, `type`, `status`, `language`, `user_id`, `mine`, `date_from`, `date_to` | Auth |
 | GET    | `/api/submissions/{id}`            | Poll an owned submission; admins may inspect any individual submission    | Auth    |
 | GET    | `/api/questions/{id}/submissions`  | **Public submission feed for the problem** (everyone's rows). Filters `?status=`, `?user_id=`. | Auth    |
 
@@ -711,10 +720,10 @@ header read from the `XSRF-TOKEN` cookie.
 > authored the question, or has solved it (row flag `can_view_source`). The single-submission detail
 > (`GET /api/submissions/{id}`) is unchanged (owner/admin). See §11.
 
-Both submission creation and sample execution accept only `language_id` and
-`source_code`; source code is limited to 65,535 characters. `piston_language`,
-`driver_code`, and arbitrary account IDs are not sample-run inputs. The selected
-language must be active and attached to the CP question.
+Submission creation and sample execution accept `source_code` plus `language_id`
+for CP/OOP. SQL must omit `language_id`. Source code is limited to 65,535
+characters. `piston_language`, `driver_code`, and arbitrary account IDs are not
+sample-run inputs. A selected language must be active and attached to the question.
 
 `POST /api/questions/{id}/run` executes only `test_cases.is_sample = TRUE` rows,
 in stable ID order, using the question's Piston time and memory limits and the same
@@ -1011,11 +1020,12 @@ frontend lives in `docs/coach-feature/FRONTEND_INTEGRATION.md`.
 - `contest_teams` + `contest_team_user` (`is_captain`) — team registration.
 - `contest_submissions` — links a graded `submissions` row to its contest context
   (`contest_problem_id`, `participant_id`, `submitted_at`); the `submissions` table is unchanged.
-- `groups` — `name`, `description?`, `created_by`, `visibility` (`public`/`private`), `join_policy`
-  (`open`/`approval_required`), `registration_opens_at?`, `registration_closes_at?`. A coach/admin-owned
-  container for sheets + contests.
-- `group_members` — `group_id`, `user_id`, `status` (`pending`/`accepted`/`rejected`), `reviewed_by?`,
-  `reviewed_at?`, `rejection_note?`; unique `(group_id, user_id)`.
+- `groups` — `name`, `description?`, `created_by`, `visibility` (`public`/`private`), derived
+  `join_policy` (`open` for public, `approval_required` for private), private `invite_token`,
+  `registration_opens_at?`, `registration_closes_at?`. A coach/admin-owned container for sheets + contests.
+- `group_members` — `group_id`, `user_id`, `status` (`pending`/`accepted`/`rejected`), `type`
+  (`join_request`/`invitation`), `invited_by?`, `reviewed_by?`, `reviewed_at?`, `rejection_note?`;
+  unique `(group_id, user_id)`.
 - `contests`/`sheets` each gain a nullable **`group_id`** (FK, nulled on group delete) associating the
   row with a group.
 
@@ -1026,7 +1036,8 @@ frontend lives in `docs/coach-feature/FRONTEND_INTEGRATION.md`.
 - **Tutorials** (LeetCode-style editorials): one per question, `GET|POST|PUT|DELETE
   /api/questions/{id}/tutorial`. Viewable by anyone who can view the question; writable by an admin or
   the authoring coach. POST upserts (1:1).
-- **Public submission feed**: `GET /api/questions/{id}/submissions` is public; full source is gated by
+- **Submission feeds**: `GET /api/questions/{id}/submissions` lists one problem and
+  `GET /api/submissions` lists attempts across all visible problems. Full source is gated by
   `can_view_source` (own rows always; others' only for admin / question author / a solver).
 
 ### 11.4 Sheets
@@ -1053,19 +1064,29 @@ frontend lives in `docs/coach-feature/FRONTEND_INTEGRATION.md`.
 - A contest may belong to a group (§11.6), which restricts registration, virtual start, and problem
   access to the group's members (this holds even after the contest ends).
 
-### 11.6 Groups (Codeforces-style cohorts)
+### 11.6 Groups (owner-managed cohorts)
 - A **group** is a coach/admin-owned container for sheets and contests: `GET /api/groups`,
   `GET /api/groups/{id}`, `POST/PUT/DELETE /api/groups[/{id}]`.
-- **Joining**: `POST /api/groups/{id}/join` — any authenticated non-owner requests to join. An `open`
-  group auto-accepts; an `approval_required` group files a **pending** request. Joining outside the
-  optional registration window (`registration_opens_at`/`registration_closes_at`) is a 409, and a
-  previously rejected user may request again.
-- **Review** (owner/admin): `GET /api/groups/{id}/members` (paginated, `?status=` filter),
-  `PUT /api/groups/{id}/members/{member}/accept`, `PUT .../reject` (optional `note`). Reviewing a
-  non-pending member is a 409.
+- **Share-link flow**: an owner/admin retrieves the stable copyable link with
+  `GET /api/groups/{id}/invite-link` and may send it manually by email or any other channel. The
+  authenticated recipient follows the frontend link, which calls `POST /api/groups/join/{token}`.
+  A public group accepts the recipient immediately; a private group creates a pending
+  `join_request` for owner review. Link use respects the optional registration window, owners cannot
+  join their own group, and invalid tokens return 404.
+- **Name flow**: an owner/admin calls `POST /api/groups/{id}/invitations` with
+  `{ name }` (the recipient's unique name handle). For a public group the existing account becomes
+  accepted immediately. For a private group this creates a pending `invitation`; it does not grant
+  membership until the recipient accepts. Recipients list pending invitations with
+  `GET /api/group-invitations` and answer with `PUT /api/group-invitations/{invitation}/accept|decline`.
+  Invitation records are visible and actionable only by their recipient.
+- **Join-request review** (owner/admin): `GET /api/groups/{id}/members` (paginated, `?status=`
+  filter), `PUT /api/groups/{id}/members/{member}/accept`, and `PUT .../reject` (optional `note`).
+  These review actions apply only to pending share-link `join_request` rows; recipient-side name
+  invitations cannot be accepted or rejected by the owner.
 - **Visibility**: a group is listed/viewable to admins, its owner, anyone if `public`, and its accepted
-  members. `GroupSummary` carries the caller's `membership_status`; `GroupDetail` adds
-  `is_member`/`can_manage`. The member roster is owner/admin-only.
+  members. Both `GroupSummary` and `GroupDetail` carry the caller's `membership_status`,
+  `is_member`, `is_owner`, and `can_manage`, so an owner is never presented with a join action.
+  The member roster is owner/admin-only.
 - **Group-scoped content**: attaching a contest/sheet to a group (`group_id` on create/update — only a
   group you own, else 403) makes it **members-only** — visible and usable (list, show, problems,
   registration, team registration, virtual start) solely by the group owner, accepted members, and

@@ -12,6 +12,7 @@ return [
     'suggestions_retrieved' => 'تم استرجاع الاقتراحات بنجاح',
     'sample_run_completed' => 'اكتمل تشغيل الأمثلة.',
     'sample_run_unavailable' => 'خدمة تشغيل الأمثلة غير متاحة.',
+    'name_change_not_allowed' => 'لا يمكن تغيير اسمك إلا في 1 و2 يناير، ومرة واحدة فقط في السنة.',
     'models' => [
         'company_question' => 'رابط الشركة والسؤال',
     ],
@@ -78,6 +79,9 @@ return [
         'submission_status_in' => 'حالة :model المحددة غير صالحة',
         'submission_user_id_integer' => 'يجب أن يكون مُرشِّح مستخدم :model عدداً صحيحاً',
         'submission_user_id_exists' => 'مستخدم :model المحدد غير موجود',
+        'name_format' => 'يمكن أن يحتوي اسم :model على أحرف وأرقام وشرطات سفلية فقط',
+        'name_min' => 'يجب أن يتكون اسم :model من 3 أحرف على الأقل',
+        'name_handle_max' => 'يجب ألا يتجاوز اسم :model 30 حرفاً',
         'tag_not_found' => 'واحد أو أكثر من الوسوم غير موجودة',
         'company_not_found' => 'واحد أو أكثر من الشركات غير موجودة',
         'company_id_required' => 'شركة :model مطلوبة',

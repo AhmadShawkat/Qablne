@@ -4,12 +4,15 @@ namespace App\Http\Controllers\Api;
 
 use App\Enums\GroupMemberStatus;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\InviteGroupMemberRequest;
+use App\Http\Requests\ListGroupInvitationsRequest;
 use App\Http\Requests\ListGroupMembersRequest;
 use App\Http\Requests\ListGroupsRequest;
 use App\Http\Requests\RejectGroupMemberRequest;
 use App\Http\Requests\StoreGroupRequest;
 use App\Http\Requests\UpdateGroupRequest;
 use App\Http\Resources\GroupDetailResource;
+use App\Http\Resources\GroupInvitationResource;
 use App\Http\Resources\GroupMemberResource;
 use App\Http\Resources\GroupSummaryResource;
 use App\Models\Group;
@@ -93,24 +96,86 @@ class GroupController extends Controller
         );
     }
 
-    /**
-     * POST /api/groups/{group}/join — request to join (auto-accepted for open
-     * groups, pending for approval-required groups).
-     */
-    public function join(Request $request, Group $group): JsonResponse
+    public function inviteLink(Group $group): JsonResponse
     {
+        $this->authorize('manageMembers', $group);
+
+        $url = rtrim((string) config('app.frontend_url'), '/')
+            .'/groups/join/'.rawurlencode((string) $group->invite_token);
+
+        return $this->success(['url' => $url], trans('groups.invite_link_retrieved'));
+    }
+
+    public function joinViaLink(Request $request, string $token): JsonResponse
+    {
+        $group = Group::query()->where('invite_token', $token)->firstOrFail();
         $this->authorize('join', $group);
 
-        $member = $this->service->join($group, $request->user());
+        $member = $this->service->joinViaLink($group, $request->user());
         $member->load('user:id,name');
-
-        $message = $member->status === GroupMemberStatus::Accepted
-            ? trans('groups.joined')
-            : trans('groups.join_pending');
 
         return $this->created(
             GroupMemberResource::make($member)->resolve($request),
-            $message
+            $member->status === GroupMemberStatus::Accepted
+                ? trans('groups.joined')
+                : trans('groups.join_pending')
+        );
+    }
+
+    public function invite(InviteGroupMemberRequest $request, Group $group): JsonResponse
+    {
+        $this->authorize('manageMembers', $group);
+
+        $member = $this->service->inviteByName(
+            $group,
+            $request->validated('name'),
+            $request->user()
+        );
+        $member->load('user:id,name');
+
+        return $this->created(
+            GroupMemberResource::make($member)->resolve($request),
+            $member->status === GroupMemberStatus::Accepted
+                ? trans('groups.member_added')
+                : trans('groups.invitation_sent')
+        );
+    }
+
+    public function invitations(ListGroupInvitationsRequest $request): JsonResponse
+    {
+        $invitations = $this->service->listInvitations(
+            $request->user(),
+            $this->perPage($request)
+        );
+
+        $invitations->through(
+            fn (GroupMember $member) => GroupInvitationResource::make($member)->resolve($request)
+        );
+
+        return $this->success($invitations, trans('groups.invitations_retrieved'));
+    }
+
+    public function acceptInvitation(Request $request, GroupMember $invitation): JsonResponse
+    {
+        $this->assertInvitationBelongsToUser($invitation, $request);
+        $invitation = $this->service->acceptInvitation($invitation, $request->user());
+
+        return $this->success(
+            GroupInvitationResource::make($invitation->load(['group:id,name,visibility', 'inviter:id,name']))
+                ->resolve($request),
+            trans('groups.invitation_accepted')
+        );
+    }
+
+    public function declineInvitation(Request $request, GroupMember $invitation): JsonResponse
+    {
+        $this->assertInvitationBelongsToUser($invitation, $request);
+        $invitation = $this->service->declineInvitation($invitation, $request->user());
+
+        return $this->success(
+            GroupInvitationResource::make($invitation->load(['group:id,name,visibility', 'inviter:id,name']))
+                ->resolve($request),
+            trans('groups.invitation_declined')
         );
     }
 
@@ -179,6 +244,13 @@ class GroupController extends Controller
     {
         if ($member->group_id !== $group->id) {
             throw new NotFoundHttpException(trans('groups.member_not_found'));
+        }
+    }
+
+    private function assertInvitationBelongsToUser(GroupMember $invitation, Request $request): void
+    {
+        if ($invitation->user_id !== $request->user()->id || ! $invitation->isInvitation()) {
+            throw new NotFoundHttpException(trans('groups.invitation_not_found'));
         }
     }
 }

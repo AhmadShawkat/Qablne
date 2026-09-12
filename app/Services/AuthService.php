@@ -16,10 +16,10 @@ class AuthService
     {
         return DB::transaction(function () use ($data) {
             $user = User::create([
-                'name'     => $data['name'],
-                'email'    => $data['email'],
+                'name' => $data['name'],
+                'email' => $data['email'],
                 'password' => Hash::make($data['password']),
-                'role'     => UserRole::User->value,
+                'role' => UserRole::User->value,
             ]);
 
             Profile::create(['user_id' => $user->id]);
@@ -33,8 +33,8 @@ class AuthService
 
     public function login(array $data): ?User
     {
-        if (!Auth::attempt([
-            'email'    => $data['email'],
+        if (! Auth::attempt([
+            'email' => $data['email'],
             'password' => $data['password'],
         ])) {
             return null;
@@ -47,6 +47,7 @@ class AuthService
             Auth::guard('web')->logout();
             request()->session()->invalidate();
             request()->session()->regenerateToken();
+
             return null;
         }
 

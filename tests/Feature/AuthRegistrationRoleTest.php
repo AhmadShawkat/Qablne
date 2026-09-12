@@ -10,7 +10,7 @@ it('always registers a regular user without accepting a privileged role', functi
     request()->setLaravelSession(app('session')->driver());
 
     $user = app(AuthService::class)->register([
-        'name' => 'Regular User',
+        'name' => 'regular_user',
         'email' => 'regular@example.com',
         'password' => 'Password1',
         'role' => UserRole::Provider->value,

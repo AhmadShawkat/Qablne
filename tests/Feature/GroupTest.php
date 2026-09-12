@@ -22,7 +22,7 @@ function groupPayload(array $overrides = []): array
         'name' => 'Sprint Cohort',
         'description' => 'A training group for the summer sprint.',
         'visibility' => 'public',
-        'join_policy' => 'approval_required',
+        'join_policy' => 'open',
     ], $overrides);
 }
 
@@ -35,7 +35,7 @@ it('lets a coach create a group they own', function () {
         ->assertCreated()
         ->assertJsonPath('success', true)
         ->assertJsonPath('data.name', 'Sprint Cohort')
-        ->assertJsonPath('data.join_policy', 'approval_required')
+        ->assertJsonPath('data.join_policy', 'open')
         ->assertJsonStructure([
             'success',
             'message',
@@ -159,6 +159,19 @@ it('reports the caller membership status in the list', function () {
 
     expect($row['membership_status'])->toBe('accepted')
         ->and($row['members_count'])->toBe(1);
+});
+
+it('reports owner and management state in group summaries', function () {
+    $group = Group::factory()->ownedBy($this->coach)->create();
+
+    $response = $this->actingAs($this->coach)->getJson('/api/groups')->assertOk();
+    $row = collect($response->json('data'))->firstWhere('id', $group->id);
+
+    expect($row['is_owner'])->toBeTrue()
+        ->and($row['can_manage'])->toBeTrue()
+        ->and($row['is_member'])->toBeFalse()
+        ->and($row['membership_status'])->toBeNull()
+        ->and($row)->not->toHaveKey('invite_token');
 });
 
 it('forbids a non-owner from listing members', function () {

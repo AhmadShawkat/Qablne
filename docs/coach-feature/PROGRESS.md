@@ -22,6 +22,11 @@ Pint, mark it ✅ here with branch + SHA, commit & push under the user's identit
 | 7B | Contest submissions + standings + penalty + first-solve | ✅ done | `Qablne/contests-standings` | `647a6cc` |
 | 7C | Contest teams | ✅ done | `Qablne/contests-teams` | `08c9115` |
 | 7D | Contest freeze + virtual participation | ✅ done | `Qablne/contests-freeze-virtual` | `0cbe5bd` |
+| 8 | Usernames / handles (add-by-username foundation) | ✅ done | `Qablne/usernames` | _pending push_ |
+| 9 | Private access lists (invite by username) for sheets & contests | todo | `Qablne/private-access-lists` | — |
+
+**Addendum (Slices 8 & 9):** redefine `private` for sheets/contests as an **invite list** (owner + admin +
+users added by username), Codeforces-style. Full design in the plan's "Addendum — Slices 8 & 9".
 
 **🎉 All 7 slices complete.** Every branch is pushed; merge in order (1 → 7D). See the per-slice
 notes below and the plan for the `Qablne.md` contract updates still to apply.
@@ -333,3 +338,25 @@ All 7 slices are implemented, tested, and pushed as branches `Qablne/coach-capab
 the plan (coach capability, coach-authored questions, question `visibility`/`source_url`, public
 submissions, sheets + full ICPC contests). Optional follow-ups noted in-slice: contest team roster
 editing before start (7C).
+
+## Slice 8 — Usernames / handles ✅
+
+Groundwork for "add by username": a real unique `username` handle on users, **required at signup**,
+existing users **backfilled** with a generated handle, editable in profile. Exposed on /me, login,
+register, the submissions feed, and standings; a lookup endpoint resolves a handle for the add-access UI.
+
+**Key decisions:**
+- The column is `nullable unique` at the DB level so the prod backfill is safe; new signups are
+  application-required (`RegisterFormRequest`). Backfill generates `slug(name)_id` (id suffix = unique).
+- One central fix — `UserFactory` defaults a unique username — keeps all ~40 user-creating test files
+  green. The existing `AuthRegistrationRoleTest` got the new field.
+- `username` lives on `users`, so `ProfileController::update` applies it there (out of `ProfileService`).
+
+**Added / changed:** `add_username_to_users` migration (+backfill); `User` fillable;
+`RegisterFormRequest` + `AuthService::register`; `UpdateProfileRequest` + `ProfileController`
+(username edit); `UserLookupController` + route `GET /api/users/by-username/{username}`; username in
+`SubmissionListResource` + standings; `UserFactory`; en+ar validation strings; `UsernameTest` (6).
+
+**Tests:** 640/641 pass (only the pre-existing `TagTest` failure remains).
+
+**Tests:** 640/641 pass (only the pre-existing `++` failure remains).

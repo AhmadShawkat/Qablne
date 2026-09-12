@@ -45,7 +45,7 @@ class GroupPolicy
      */
     public function join(User $user, Group $group): bool
     {
-        return $group->created_by !== $user->id;
+        return ! $user->isAdmin() && $group->created_by !== $user->id;
     }
 
     /**

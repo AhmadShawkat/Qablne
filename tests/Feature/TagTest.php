@@ -219,7 +219,7 @@ it('cascades delete to question_tag pivot rows', function () {
         'question_id' => $question->id,
     ]);
 
-    $this->actingAs($this->admin)->deleteJson('/api/tag/'.$tag->id)
+    $this->actingAs($this->admin)->deleteJson('/api/tags/'.$tag->id)
         ->assertStatus(200);
 
     $this->assertDatabaseMissing('question_tag', [

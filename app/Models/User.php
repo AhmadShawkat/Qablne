@@ -28,16 +28,34 @@ class User extends Authenticatable
     protected $hidden = [
         'password',
         'remember_token',
+        'name_changed_at',
     ];
 
     protected function casts(): array
     {
         return [
             'email_verified_at' => 'datetime',
+            'name_changed_at' => 'datetime',
             'password' => 'hashed',
             'role' => UserRole::class,
             'status' => UserStatus::class,
         ];
+    }
+
+    /**
+     * The `name` handle is immutable except during a fixed two-day window at the
+     * start of each year (Jan 1–2), and then only once per calendar year. The
+     * initial name chosen at registration leaves `name_changed_at` null and is
+     * not counted as a change.
+     */
+    public function canRenameNow(): bool
+    {
+        $now = now(); // config('app.timezone')
+
+        $inWindow = $now->month === 1 && in_array($now->day, [1, 2], true);
+        $alreadyRenamedThisYear = $this->name_changed_at?->year === $now->year;
+
+        return $inWindow && ! $alreadyRenamedThisYear;
     }
 
     public function profile(): HasOne

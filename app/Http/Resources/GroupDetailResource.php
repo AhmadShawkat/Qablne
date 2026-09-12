@@ -33,6 +33,7 @@ class GroupDetailResource extends JsonResource
             'members_count' => (int) ($this->members_count ?? 0),
             'membership_status' => $membership?->status?->value,
             'is_member' => $membership !== null && $membership->status === GroupMemberStatus::Accepted,
+            'is_owner' => $user !== null && $this->created_by === $user->id,
             'can_manage' => $user !== null && ($user->isAdmin() || $this->created_by === $user->id),
             'creator' => [
                 'id' => $this->created_by === null ? null : (int) $this->created_by,

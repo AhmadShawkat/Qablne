@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
 
 class Group extends Model
 {
@@ -37,6 +38,19 @@ class Group extends Model
         'registration_opens_at' => 'datetime',
         'registration_closes_at' => 'datetime',
     ];
+
+    protected static function booted(): void
+    {
+        static::creating(function (Group $group): void {
+            $group->invite_token ??= Str::random(48);
+        });
+
+        static::saving(function (Group $group): void {
+            $group->join_policy = $group->visibility === QuestionVisibility::Private
+                ? GroupJoinPolicy::ApprovalRequired
+                : GroupJoinPolicy::Open;
+        });
+    }
 
     public function creator(): BelongsTo
     {

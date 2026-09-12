@@ -12,6 +12,7 @@ return [
     'suggestions_retrieved' => 'Suggestions retrieved successfully',
     'sample_run_completed' => 'Sample run completed.',
     'sample_run_unavailable' => 'The sample execution service is unavailable.',
+    'name_change_not_allowed' => 'Your name can only be changed on January 1–2, and only once per year.',
     'models' => [
         'company_question' => 'Company–Question Link',
     ],
@@ -78,6 +79,9 @@ return [
         'submission_status_in' => 'The selected :model status is invalid',
         'submission_user_id_integer' => 'The :model user filter must be an integer',
         'submission_user_id_exists' => 'The selected :model user does not exist',
+        'name_format' => 'The :model name may contain only letters, digits, and underscores',
+        'name_min' => 'The :model name must be at least 3 characters',
+        'name_handle_max' => 'The :model name may not be longer than 30 characters',
         'tag_not_found' => 'One or more tags do not exist',
         'company_not_found' => 'One or more companies do not exist',
         'company_id_required' => 'The :model company is required',

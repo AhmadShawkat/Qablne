@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Enums\GroupMemberStatus;
+use App\Enums\GroupMemberType;
+use App\Enums\QuestionVisibility;
 use App\Models\Contest;
 use App\Models\Group;
 use App\Models\GroupMember;
@@ -58,12 +60,10 @@ class GroupService extends BaseService
     }
 
     /**
-     * Request to join a group. Enforces the registration window, then either
-     * auto-accepts (open policy) or files a pending request (approval required).
-     * A previously rejected user may request again; their row is reset to a
-     * fresh state instead of inserting a duplicate.
+     * A shared-link visit joins a public group immediately and files an
+     * owner-reviewed request for a private group.
      */
-    public function join(Group $group, User $user): GroupMember
+    public function joinViaLink(Group $group, User $user): GroupMember
     {
         if (! $group->registrationOpen()) {
             throw new HttpException(409, trans('groups.registration_closed'));
@@ -73,7 +73,7 @@ class GroupService extends BaseService
             // Serialize concurrent join attempts by the same user (double-submit).
             User::query()->lockForUpdate()->findOrFail($user->id);
 
-            $status = $group->isOpen()
+            $status = $group->visibility === QuestionVisibility::Public
                 ? GroupMemberStatus::Accepted
                 : GroupMemberStatus::Pending;
 
@@ -85,12 +85,17 @@ class GroupService extends BaseService
                 }
 
                 if ($existing->status === GroupMemberStatus::Pending) {
-                    throw new HttpException(409, trans('groups.already_pending'));
+                    $message = $existing->isInvitation()
+                        ? trans('groups.already_invited')
+                        : trans('groups.already_pending');
+
+                    throw new HttpException(409, $message);
                 }
 
-                // Rejected → allow a fresh request on the same row.
                 $existing->update([
                     'status' => $status,
+                    'type' => GroupMemberType::JoinRequest,
+                    'invited_by' => null,
                     'reviewed_by' => null,
                     'reviewed_at' => null,
                     'rejection_note' => null,
@@ -102,8 +107,100 @@ class GroupService extends BaseService
             return $group->members()->create([
                 'user_id' => $user->id,
                 'status' => $status,
+                'type' => GroupMemberType::JoinRequest,
             ]);
         });
+    }
+
+    /**
+     * Owners invite an existing account by its name handle. Public-group
+     * invitations accept immediately; private-group invitations await the
+     * recipient.
+     */
+    public function inviteByName(Group $group, string $name, User $inviter): GroupMember
+    {
+        $target = User::query()->where('name', $name)->firstOrFail();
+
+        if ($target->id === $group->created_by) {
+            throw new HttpException(409, trans('groups.cannot_invite_owner'));
+        }
+
+        return DB::transaction(function () use ($group, $target, $inviter): GroupMember {
+            User::query()->lockForUpdate()->findOrFail($target->id);
+
+            $existing = $group->members()->where('user_id', $target->id)->first();
+
+            if ($existing?->status === GroupMemberStatus::Accepted) {
+                throw new HttpException(409, trans('groups.already_member'));
+            }
+
+            if ($existing?->status === GroupMemberStatus::Pending && $existing->isInvitation()) {
+                throw new HttpException(409, trans('groups.already_invited'));
+            }
+
+            // When a private-group join request already exists, the invitation
+            // completes mutual approval immediately.
+            $status = $group->visibility === QuestionVisibility::Public
+                || ($existing?->status === GroupMemberStatus::Pending && $existing->isJoinRequest())
+                    ? GroupMemberStatus::Accepted
+                    : GroupMemberStatus::Pending;
+
+            $values = [
+                'status' => $status,
+                'type' => GroupMemberType::Invitation,
+                'invited_by' => $inviter->id,
+                'reviewed_by' => $status === GroupMemberStatus::Accepted ? $inviter->id : null,
+                'reviewed_at' => $status === GroupMemberStatus::Accepted ? now() : null,
+                'rejection_note' => null,
+            ];
+
+            if ($existing !== null) {
+                $existing->update($values);
+
+                return $existing;
+            }
+
+            return $group->members()->create(['user_id' => $target->id] + $values);
+        });
+    }
+
+    public function listInvitations(User $user, int $perPage = 15): LengthAwarePaginator
+    {
+        return GroupMember::query()
+            ->where('user_id', $user->id)
+            ->where('type', GroupMemberType::Invitation)
+            ->where('status', GroupMemberStatus::Pending)
+            ->with(['group:id,name,visibility', 'inviter:id,name'])
+            ->orderByDesc('id')
+            ->paginate($perPage);
+    }
+
+    public function acceptInvitation(GroupMember $member, User $user): GroupMember
+    {
+        $this->assertPendingInvitation($member);
+
+        $member->update([
+            'status' => GroupMemberStatus::Accepted,
+            'reviewed_by' => $user->id,
+            'reviewed_at' => now(),
+            'rejection_note' => null,
+        ]);
+
+        return $member;
+    }
+
+    public function declineInvitation(GroupMember $member, User $user): GroupMember
+    {
+        $this->assertPendingInvitation($member);
+
+        $member->update([
+            'status' => GroupMemberStatus::Rejected,
+            'reviewed_by' => $user->id,
+            'reviewed_at' => now(),
+            'rejection_note' => null,
+        ]);
+
+        return $member;
     }
 
     public function listMembers(Group $group, array $filters, int $perPage = 15): LengthAwarePaginator
@@ -120,7 +217,7 @@ class GroupService extends BaseService
 
     public function acceptMember(GroupMember $member, User $reviewer): GroupMember
     {
-        if (! $member->isPending()) {
+        if (! $member->isPending() || ! $member->isJoinRequest()) {
             throw new HttpException(409, trans('groups.member_not_pending'));
         }
 
@@ -136,7 +233,7 @@ class GroupService extends BaseService
 
     public function rejectMember(GroupMember $member, User $reviewer, ?string $note): GroupMember
     {
-        if (! $member->isPending()) {
+        if (! $member->isPending() || ! $member->isJoinRequest()) {
             throw new HttpException(409, trans('groups.member_not_pending'));
         }
 
@@ -172,5 +269,12 @@ class GroupService extends BaseService
             ->where('user_id', $user->id)
             ->where('status', GroupMemberStatus::Accepted)
             ->exists();
+    }
+
+    private function assertPendingInvitation(GroupMember $member): void
+    {
+        if (! $member->isPending() || ! $member->isInvitation()) {
+            throw new HttpException(409, trans('groups.invitation_not_pending'));
+        }
     }
 }
